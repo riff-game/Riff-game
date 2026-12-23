@@ -116,4 +116,17 @@ ok('nahrané noty jsou relativní k prvnímu stisku (0, 1.5, 2.25)', () => {
   assert.deepStrictEqual(state.rec.map(n => n.lane), [0, 1, 4]);
 });
 
+// 7) Bundlovaná skladba: offsetSec posouvá noty (ne audio), kladně i záporně
+const { applyOffset } = await mod('songs/schema.js');
+const base = [{ at: 1, len: 0.3, midi: 60 }, { at: 2, len: 0.3, midi: 62 }];
+for (const off of [0.25, -0.25]) {
+  state.ac.currentTime = 50; scheduled.length = 0;
+  await play(applyOffset(base, off), back, 'inst');
+  ok(`offset ${off}: noty na t0 + at + offset, audio na t0`, () => {
+    state.notes.forEach((n, i) => assert.strictEqual(n.t, state.t0 + base[i].at + off));
+    scheduled.filter(e => e.kind === 'src').forEach(s => assert.strictEqual(s.t, state.t0));
+  });
+}
+ok('offset se nepropisuje do původního seznamu not', () => assert.strictEqual(base[0].at, 1));
+
 console.log(`\n${pass} synchronizačních testů prošlo`);

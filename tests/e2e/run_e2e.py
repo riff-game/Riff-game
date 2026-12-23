@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end regresní testy v headless Chromiu.
+"""End-to-end regresní testy v headless Chromiu (desktop + mobil).
 
 Spuštění z kořene repozitáře:
     python3 tests/e2e/run_e2e.py
@@ -8,52 +8,45 @@ Závislosti (jen pro testy, ne pro aplikaci):
     pip install playwright
     python3 -m playwright install chromium
 
-Skript sám spustí statický HTTP server na volném portu nad kořenem repozitáře
-a ukončí ho na konci. Nepoužívá žádné dočasné soubory: testovací WAV
-se generuje v paměti a předává prohlížeči přímo.
-Návratový kód: 0 = vše prošlo, 1 = některý test selhal.
+Skript spustí statický HTTP server na volném portu nad kořenem repozitáře a ukončí ho.
+Požadavky na /songs/ se mapují na tests/fixtures/songs/, takže testy neovlivní skutečný katalog
+songs/ a nepoužívají žádné dočasné soubory. Testovací WAV se generuje v paměti.
+Návratový kód: 0 = vše prošlo, 1 = selhání, 2 = chybí prohlížeč nebo Playwright.
 """
 import functools
-import io
-import math
 import pathlib
-import struct
+import subprocess
 import sys
 import threading
-import wave
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+FIXTURE_SONGS = ROOT / "tests" / "fixtures" / "songs"
+
+
+def make_click_track_wav():
+    """Syntetické testovací WAV z tests/lib/synthetic.mjs (přes Node, bez dočasných souborů)."""
+    out = subprocess.run(["node", str(ROOT / "tests" / "lib" / "synthetic.mjs")],
+                         capture_output=True, check=True, cwd=str(ROOT))
+    return out.stdout
+
 VIEWPORTS = {
     "desktop": {"viewport": {"width": 1200, "height": 800}},
     "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True},
 }
+SYNTH_LABEL = "Unknown artist – Synthetic Click 120 (120 BPM, estimated)"
+BROKEN_LABEL = "Unknown artist – Missing audio test"
 
 
-def make_wav_bytes(seconds=8, rate=22050):
-    """Krátký WAV s rytmem, vytvořený v paměti."""
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        frames = bytearray()
-        for i in range(seconds * rate):
-            t = i / rate
-            beat = t % 0.5
-            v = 0.0
-            if beat < 0.3:
-                v += math.sin(2 * math.pi * (220 + (int(t * 2) % 4) * 55) * t) * 0.6 * math.exp(-beat * 12)
-            if int(t * 2) % 2 == 1 and beat < 0.05:
-                v += 0.8 * (2 * ((i * 7919) % 1000) / 1000 - 1)
-            frames += struct.pack("<h", int(max(-1, min(1, v)) * 32000))
-        w.writeframes(bytes(frames))
-    return buf.getvalue()
-
-
-class Quiet(SimpleHTTPRequestHandler):
+class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def translate_path(self, path):
+        clean = path.split("?", 1)[0]
+        if clean.startswith("/songs/"):
+            return str(FIXTURE_SONGS / clean[len("/songs/"):])
+        return super().translate_path(path)
 
 
 class Checks:
@@ -73,13 +66,32 @@ class Checks:
         self.eq(name, bool(cond), True)
 
 
-def new_page(browser, vp_name, checks):
-    ctx = browser.new_context(**VIEWPORTS[vp_name])
-    page = ctx.new_page()
-    errors = []
-    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
-    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
-    return ctx, page, errors
+class Page:
+    """Stránka se sběrem požadavků a chyb konzole. Očekávaná hlášení z poškozených fixture se počítají zvlášť."""
+
+    def __init__(self, browser, vp_name):
+        self.ctx = browser.new_context(**VIEWPORTS[vp_name])
+        self.page = self.ctx.new_page()
+        self.errors = []
+        self.expected = []
+        self.requests = []
+        self.page.on("request", lambda r: self.requests.append(r.url))
+        self.page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
+        self.page.on("console", self._console)
+
+    def _console(self, m):
+        if m.type == "warning" and m.text.startswith("[songs]"):
+            self.expected.append(m.text)  # záměrná hlášení o přeskočených položkách katalogu
+        elif m.type == "error" and "Failed to load resource" in m.text and "/audio.mp3" in m.location.get("url", ""):
+            self.expected.append(m.text)  # záměrné 404 pro skladbu s chybějícím audiem
+        elif m.type in ("error", "warning"):
+            self.errors.append(f"console.{m.type}: {m.text}")
+
+    def mp3_requests(self):
+        return [u for u in self.requests if u.endswith(".mp3")]
+
+    def close(self):
+        self.ctx.close()
 
 
 def menu_title(page):
@@ -94,7 +106,8 @@ def stop_enabled(page):
     return page.evaluate("!document.getElementById('stop').disabled")
 
 
-def scenario_navigation_and_game(page, c, vp):
+def scenario_navigation_and_game(pg, c, vp):
+    page = pg.page
     page.goto(BASE)
     page.wait_for_timeout(500)
     c.eq(f"[{vp}] domovská obrazovka", menu_title(page), "Riff Game")
@@ -105,7 +118,7 @@ def scenario_navigation_and_game(page, c, vp):
     c.eq(f"[{vp}] úrovně", menu_title(page), "Levels")
     page.click("button:text-is('Very easy')")
     c.eq(f"[{vp}] úroveň Very easy", menu_title(page), "Very easy")
-    c.eq(f"[{vp}] počet tlačítek v úrovni", page.locator("#menu button").count(), 12)
+    c.eq(f"[{vp}] počet tlačítek v úrovni (10 hitů, Songs, Game songs, Back)", page.locator("#menu button").count(), 13)
     page.click("button:text-is('Game songs (no file needed)')")
     c.eq(f"[{vp}] herní skladby", menu_title(page), "Game songs")
     page.locator("#menu button").first.click()
@@ -123,7 +136,8 @@ def scenario_navigation_and_game(page, c, vp):
     c.eq(f"[{vp}] výsledek po Stop", menu_title(page), "Score 0")
 
 
-def scenario_own_song(page, c, vp):
+def scenario_own_song(pg, c, vp):
+    page = pg.page
     page.goto(BASE)
     page.wait_for_timeout(500)
     page.click("button:text-is('Play')")
@@ -159,7 +173,8 @@ def scenario_own_song(page, c, vp):
     c.eq(f"[{vp}] výsledek vlastní skladby", menu_title(page), "Score 0")
 
 
-def scenario_upload(page, c, vp):
+def scenario_upload(pg, c, vp):
+    page = pg.page
     page.goto(BASE)
     page.wait_for_timeout(500)
     page.click("button:text-is('Play')")
@@ -179,8 +194,80 @@ def scenario_upload(page, c, vp):
     c.eq(f"[{vp}] výsledek nahrávky", menu_title(page), "Score 0")
 
 
-BASE = ""
-WAV = b""
+def open_songs_list(page):
+    page.goto(BASE)
+    page.wait_for_timeout(500)
+    page.click("button:text-is('Play')")
+    page.click("button:text-is('Levels')")
+    page.click("button:text-is('Easy')")
+    page.click("button:text-is('Songs')")
+    page.wait_for_timeout(700)
+
+
+def scenario_bundled_songs(pg, c, vp):
+    page = pg.page
+    c.eq(f"[{vp}] při startu se nenačetl žádný mp3", pg.mp3_requests(), [])
+    open_songs_list(page)
+    c.eq(f"[{vp}] nadpis seznamu úrovně", menu_title(page), "Songs – Easy")
+    c.eq(f"[{vp}] položky seznamu (chybné položky vynechány)",
+         page.locator("#menu button").all_inner_texts(), [SYNTH_LABEL, BROKEN_LABEL, "Back"])
+    c.true(f"[{vp}] upozornění na přeskočenou položku", "1 song(s) skipped" in page.inner_text("#menu"))
+    c.eq(f"[{vp}] v seznamu se ještě nenačetlo žádné audio", pg.mp3_requests(), [])
+    page.click(f"button:text-is('{SYNTH_LABEL}')")
+    page.wait_for_timeout(1500)
+    c.eq(f"[{vp}] volby skladby", menu_title(page), SYNTH_LABEL)
+    c.eq(f"[{vp}] načten jen vybraný mp3", len(pg.mp3_requests()), 1)
+    page.click("#menu button:text-is('With vocals')")
+    page.wait_for_timeout(800)
+    c.true(f"[{vp}] bundlovaná skladba běží", menu_hidden(page) and stop_enabled(page))
+    page.click("#stop")
+    page.wait_for_timeout(200)
+    c.eq(f"[{vp}] výsledek bundlované skladby", menu_title(page), "Score 0")
+
+
+def scenario_bundled_broken(pg, c, vp):
+    page = pg.page
+    open_songs_list(page)
+    page.click(f"button:text-is('{BROKEN_LABEL}')")
+    page.wait_for_timeout(1200)
+    c.eq(f"[{vp}] chybějící audio: chybová obrazovka", menu_title(page), "Something went wrong")
+    c.true(f"[{vp}] chybová zpráva uvádí chybějící soubor", "audio file is missing" in page.inner_text("#menu"))
+    c.eq(f"[{vp}] nabídka Try again a Back", page.locator("#menu button").all_inner_texts(), ["Try again", "Back"])
+    c.true(f"[{vp}] chybějící audio se načetlo jen jednou", len(pg.mp3_requests()) == 1)
+
+
+def scenario_songs_navigation_race(pg, c, vp):
+    page = pg.page
+    pending = []
+
+    page.route("**/songs/index.json", lambda route: pending.append(route))
+    page.goto(BASE)
+    page.click("button:text-is('Play')")
+    page.click("button:text-is('Levels')")
+    page.click("button:text-is('Easy')")
+
+    previous_title = menu_title(page)
+
+    with page.expect_request("**/songs/index.json"):
+        page.click("button:text-is('Songs')")
+
+    page.wait_for_timeout(200)
+    assert len(pending) == 1, "Catalog request was not intercepted"
+
+    c.true(f"[{vp}] catalog is loading",
+           "Loading" in page.inner_text("#menu"))
+
+    page.click("button:text-is('Back')")
+    c.eq(f"[{vp}] Back during loading",
+         menu_title(page), previous_title)
+
+    with page.expect_response("**/songs/index.json"):
+        pending[0].continue_()
+
+    page.wait_for_timeout(1500)
+
+    c.eq(f"[{vp}] stale catalog response ignored",
+         menu_title(page), previous_title)
 
 
 def main():
@@ -191,14 +278,14 @@ def main():
         print("Chybí playwright. Nainstalujte: pip install playwright && python3 -m playwright install chromium")
         return 2
 
-    WAV = make_wav_bytes()
-    handler = functools.partial(Quiet, directory=str(ROOT))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    WAV = make_click_track_wav()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     BASE = f"http://127.0.0.1:{server.server_address[1]}/index.html"
 
     checks = Checks()
     all_errors = []
+    expected_seen = 0
     try:
         with sync_playwright() as p:
             try:
@@ -209,27 +296,35 @@ def main():
             for vp in VIEWPORTS:
                 for name, scenario in [("navigace a hra", scenario_navigation_and_game),
                                        ("vlastní skladba", scenario_own_song),
-                                       ("vlastní soubor", scenario_upload)]:
+                                       ("vlastní soubor", scenario_upload),
+                                       ("bundlované skladby", scenario_bundled_songs),
+                                       ("poškozená skladba", scenario_bundled_broken),
+                                       ("navigation race", scenario_songs_navigation_race)]:
                     print(f"\n[{vp}] {name}")
-                    ctx, page, errors = new_page(browser, vp, checks)
+                    pg = Page(browser, vp)
                     try:
-                        scenario(page, checks, vp)
+                        scenario(pg, checks, vp)
                     except Exception as e:
                         checks.failures.append(f"[{vp}] {name}: výjimka {e}")
                         print(f"  FAIL výjimka: {e}")
-                    all_errors += [f"[{vp}] {name}: {x}" for x in errors]
-                    ctx.close()
+                    all_errors += [f"[{vp}] {name}: {x}" for x in pg.errors]
+                    expected_seen += len(pg.expected)
+                    pg.close()
             browser.close()
     finally:
         server.shutdown()
 
-    print("\nKonzole prohlížeče (chyby a varování):", "žádné" if not all_errors else "")
+    print(f"\nKonzole: očekávaná hlášení z poškozených fixture: {expected_seen}")
+    print("Konzole prohlížeče (neočekávané chyby a varování):", "žádné" if not all_errors else "")
     for e in all_errors:
         print("  ", e)
         checks.failures.append(e)
     print(f"\nE2E: {checks.count} kontrol, {len(checks.failures)} selhání")
     return 1 if checks.failures else 0
 
+
+BASE = ""
+WAV = b""
 
 if __name__ == "__main__":
     sys.exit(main())
