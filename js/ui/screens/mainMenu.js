@@ -20,6 +20,7 @@ export function levelsScreen() {
 export function levelScreen(l) {
   show(LEVELS[l][0], [['Pick a file for each hit once. The game remembers it.'],
     ...LEVEL_HITS[l].split('|').map(t => [t, () => go('hit', LEVEL_GAPS[l], t, () => go('level', l))]),
+    ['Songs', () => go('songs', l)],
     ['Game songs (no file needed)', () => show('Game songs',
       LEVEL_SONGS[l].split(',').map((t, k) => [`${t} (${SONG_STYLES[k % 3][0]})`, () => playSong(compose(l, k), LEVELS[l][1])]),
       () => go('level', l))]], () => go('levels'));

@@ -4,6 +4,7 @@ import { route } from '../navigation.js';
 import { homeScreen, modesScreen, levelsScreen, levelScreen } from './mainMenu.js';
 import { ownScreen, editorScreen } from './ownSong.js';
 import { uploadScreen, hitScreen } from './customSong.js';
+import { songsScreen, bundledScreen } from './songs.js';
 
 route('home', homeScreen);
 route('modes', modesScreen);
@@ -13,3 +14,5 @@ route('own', ownScreen);
 route('editor', editorScreen);
 route('upload', uploadScreen);
 route('hit', hitScreen);
+route('songs', songsScreen);
+route('bundled', bundledScreen);

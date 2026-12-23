@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "synthetic-click-120",
+  "title": "Synthetic Click 120",
+  "artist": null,
+  "level": 1,
+  "bpm": 120,
+  "bpmSource": "estimated",
+  "gap": 0.55,
+  "audio": "audio.mp3",
+  "notes": "notes.json",
+  "offsetSec": 0,
+  "durationSec": 10.031,
+  "bytes": 160541,
+  "sha256": "c384db9ac3a485e5296b7b032886efa9a5a0a35f75e5eeef27510beeb0761ecc",
+  "rights": "own"
+}

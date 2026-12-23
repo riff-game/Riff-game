@@ -3,7 +3,7 @@ import { state } from '../../core/state.js';
 import { songStore } from '../../utils/db.js';
 import { go } from '../navigation.js';
 import { analyse } from '../../audio/analysis.js';
-import { splitCenterSide } from '../../audio/processing.js';
+import { playOptions } from '../playOptions.js';
 import { ready, play } from '../../game/session.js';
 import { show } from '../menu.js';
 
@@ -23,9 +23,8 @@ async function load(file, gap, title, back) {
     const list = analyse(buf, gap);
     if (!list.length) throw 0;
     if (title !== 'Your own song') try { await songStore('readwrite', t => t.put(file, title)) } catch (e) {}
-    show(title, [['With vocals', () => play(list, buf)], ['Instrumental only', () => play(list, buf, 'inst')], ['Guitar only', () => play(list, buf, 'guitar')],
-      ...(buf.numberOfChannels > 1 ? [['Separate guitar (auto)', () => split(buf, list)]] : []),
-      ['Separate guitar track', stems], ['Choose another file', () => uploadScreen(gap, title, back)]], back);
+    playOptions({ title, buf, list, back, extra: [
+      ['Separate guitar track', stems], ['Choose another file', () => uploadScreen(gap, title, back)]] });
   } catch (e) {
     show('Something went wrong', [['This file can’t be read. Try another MP3 or WAV.'], ['Try again', () => uploadScreen(gap, title, back)]], back);
   }
@@ -63,11 +62,4 @@ export function stems() {
     [files[0] ? files[0].name : '1. Song without guitar', pick(0)], [files[1] ? files[1].name : '2. Guitar only', pick(1)], ['Continue', submit]],
     () => go('modes'));
   menu();
-}
-
-// Automatické rozdělení stereo nahrávky na střed a kytaru
-function split(buf, list) {
-  const { base, gtr } = splitCenterSide(buf);
-  const found = analyse(gtr, .3);
-  play(found.length ? found : list, base, gtr);
 }

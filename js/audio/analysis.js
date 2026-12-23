@@ -1,8 +1,10 @@
 // Odhad not z nahrané skladby (detekce nástupů a výška tónu)
 import { laneOf } from '../game/notes.js';
 
-export function analyse(buf, gap) {
-  const d = buf.getChannelData(0), sr = buf.sampleRate, hop = 1024, e = [], list = [];
+// Jediný algoritmus analýzy: používá ho běžná hra (runtime) i nástroj tools/add-song.mjs (offline).
+// d: mono vzorky (Float32Array), sr: vzorkovací frekvence. Vrací noty {at, len, midi, lane} v sekundách.
+export function analyseSamples(d, sr, gap) {
+  const hop = 1024, e = [], list = [];
   for (let i = 0; i + hop < d.length; i += hop) { let s = 0; for (let j = i; j < i + hop; j++) s += d[j] * d[j]; e.push(Math.sqrt(s / hop)) }
   const flux = e.map((v, i) => Math.max(0, v - (e[i - 1] || 0)));
   let prev = -1;
@@ -13,6 +15,11 @@ export function analyse(buf, gap) {
     }
   }
   laneOf(list); return list;
+}
+
+// Runtime varianta pro AudioBuffer (první kanál)
+export function analyse(buf, gap) {
+  return analyseSamples(buf.getChannelData(0), buf.sampleRate, gap);
 }
 
 function pitch(d, start, sr) {
