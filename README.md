@@ -5,6 +5,10 @@ Obsahuje pět úrovní, herní skladby, vlastní audio soubory (analýza not) a 
 
 Projekt je statická webová aplikace bez buildu a bez závislostí. Používá nativní ES moduly.
 
+## Dokumentace
+
+- [Changelog](docs/changelog.md) - přehled změn projektu.
+
 ## Spuštění lokálně
 
 ES moduly se nenačtou přes `file://`, aplikace musí běžet přes HTTP(S).
