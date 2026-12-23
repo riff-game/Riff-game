@@ -32,7 +32,7 @@ export async function bundledScreen(id, l) {
   try {
     const { meta, buf, list } = await loadSong(id);
     if (revision !== navigationRevision()) return;
-    playOptions({ title: songLabel(meta), buf, list, back });
+    playOptions({ title: songLabel(meta), buf, list, back, offsetSec: meta.offsetSec });
   } catch (e) {
     if (revision !== navigationRevision()) return;
     console.warn('[songs]', id, e.message);

@@ -202,6 +202,7 @@ try {
     assert.deepStrictEqual(fs.readFileSync(index), before);
     assert.ok(!fs.existsSync(path.join(dir, 'library', 'atomic')));
     assert.ok(!fs.readdirSync(dir).some(f => f.endsWith('.tmp')));
+    assert.ok(!fs.existsSync(path.join(dir, '.catalog.lock')));
   });
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

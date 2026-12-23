@@ -112,6 +112,8 @@ async function main() {
   const interactive = !args.yes && process.stdin.isTTY;
   const rl = interactive ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
   const warnings = [];
+  let lockPath = null;
+  let lockFd = null;
   try {
     // Údaje o skladbě: argumenty, jinak dotaz, jinak neznámé nebo chyba
     let title = args.title ?? (rl ? emptyToNull(await rl.question('Titul (Enter = neznámý): ')) : null);
@@ -143,6 +145,16 @@ async function main() {
 
     // Katalog a duplicity
     const songsDir = path.resolve(args['songs-dir'] ?? path.join(ROOT, 'songs'));
+    fs.mkdirSync(songsDir, { recursive: true });
+    lockPath = path.join(songsDir, '.catalog.lock');
+    try {
+      lockFd = fs.openSync(lockPath, 'wx');
+    } catch (e) {
+      if (e.code === 'EEXIST') {
+        fail('Catalog is locked by another add-song process. Retry later.');
+      }
+      throw e;
+    }
     const indexPath = path.join(songsDir, 'index.json');
     const index = readJsonIfExists(indexPath, { schema: SCHEMA_VERSION, songs: [] });
     const indexErrors = validateIndex(index);
@@ -229,7 +241,14 @@ async function main() {
     warnings.forEach(w => console.log(`  VAROVÁNÍ: ${w}`));
     return 0;
   } finally {
-    rl?.close();
+    try {
+      if (lockFd !== null) {
+        fs.closeSync(lockFd);
+        fs.unlinkSync(lockPath);
+      }
+    } finally {
+      rl?.close();
+    }
   }
 }
 

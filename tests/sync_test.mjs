@@ -23,7 +23,14 @@ class FakeAudioContext {
   createConvolver() { return node() }
   createOscillator() { const n = node(); n.start = t => scheduled.push({ kind: 'osc', t }); n.stop = () => {}; return n }
   createBufferSource() { const n = node(); n.start = t => scheduled.push({ kind: 'src', t, buffer: n.buffer }); n.stop = () => {}; return n }
-  createBuffer(ch, len, sr) { return { duration: len / sr, length: len, numberOfChannels: ch, sampleRate: sr, getChannelData: () => new Float32Array(len) } }
+  createBuffer(ch, len, sr) {
+    const channels = Array.from({ length: ch }, () => new Float32Array(len));
+    return {
+      duration: len / sr, length: len,
+      numberOfChannels: ch, sampleRate: sr,
+      getChannelData: i => channels[i]
+    };
+  }
 }
 globalThis.window = globalThis;
 globalThis.AudioContext = FakeAudioContext;
@@ -128,5 +135,67 @@ for (const off of [0.25, -0.25]) {
   });
 }
 ok('offset se nepropisuje do původního seznamu not', () => assert.strictEqual(base[0].at, 1));
+
+// 8) Automatic guitar separation preserves catalog offset.
+const { splitGuitar } = await mod('ui/playOptions.js');
+const { analyse } = await mod('audio/analysis.js');
+const { splitCenterSide } = await mod('audio/processing.js');
+const { makeClickTrackSamples, CLICK_TRACK } = await import('./lib/synthetic.mjs');
+
+const samples = makeClickTrackSamples();
+const stereo = state.ac.createBuffer(2, samples.length, CLICK_TRACK.rate);
+stereo.getChannelData(0).set(samples);
+stereo.getChannelData(1).set(samples.map(x => -x));
+
+const detected = analyse(splitCenterSide(stereo).gtr, 0.3);
+assert.ok(detected.length > 0, 'No guitar notes detected');
+
+for (const off of [0.25, -0.25, 0]) {
+  state.ac.currentTime = 50;
+  scheduled.length = 0;
+  splitGuitar(stereo, applyOffset(detected, off), off);
+  await tick();
+
+  ok(`automatic guitar offset ${off}`, () => {
+    assert.equal(state.notes.length, detected.length);
+    state.notes.forEach((n, i) => {
+      assert.ok(Math.abs(n.at - detected[i].at - off) < 1e-9);
+      assert.ok(Math.abs(n.t - state.t0 - n.at) < 1e-9);
+    });
+    const sources = scheduled.filter(e => e.kind === 'src');
+    assert.equal(sources.length, 2);
+    sources.forEach(e => assert.equal(e.t, state.t0));
+  });
+}
+
+const silentStereo = state.ac.createBuffer(
+  2, samples.length, CLICK_TRACK.rate
+);
+
+for (const off of [0.25, -0.25]) {
+  const fallback = applyOffset(detected, off);
+  splitGuitar(silentStereo, fallback, off);
+  await tick();
+
+  ok(`silent guitar fallback ${off}`, () => {
+    assert.deepStrictEqual(
+      state.notes.map(n => n.at),
+      fallback.map(n => n.at)
+    );
+  });
+}
+
+const invalidOffset = -0.6;
+const validFallback = [{ at: 1, len: 0.3, midi: 60, lane: 0 }];
+
+splitGuitar(stereo, validFallback, invalidOffset);
+await tick();
+
+ok('invalid shifted guitar notes use fallback', () => {
+  assert.deepStrictEqual(
+    state.notes.map(n => n.at),
+    validFallback.map(n => n.at)
+  );
+});
 
 console.log(`\n${pass} synchronizačních testů prošlo`);
