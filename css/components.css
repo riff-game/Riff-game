@@ -1,0 +1,8 @@
+/* Znovupoužitelné komponenty: nadpis, tlačítka, překryvné menu */
+h1{margin:0;font:italic 900 3.4rem/1 Impact,"Arial Black",sans-serif;color:var(--amber)}
+button{flex:none;font:700 1.1rem system-ui,sans-serif;width:280px;padding:9px;border:2px solid var(--amber);border-radius:6px;background:transparent;color:var(--cream);cursor:pointer}
+button:hover,button:focus-visible{background:var(--amber);color:var(--bg)}
+#stop{width:auto;padding:4px 16px}
+#stop:disabled{opacity:.35;cursor:default}
+#menu{position:absolute;overflow-y:auto;justify-content:safe center!important;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:20px;background:#2a0d0aee}
+#menu[hidden]{display:none}

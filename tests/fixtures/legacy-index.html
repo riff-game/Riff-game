@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riff Game</title>
+<meta name="claude:search" content="A rhythm game with an electric guitar. Hit notes falling along five strings with A S D F G or by tapping. Includes five levels, game songs, your own audio files and a record mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#2a0d0a;--wood:#4a1c0e;--amber:#f0a12b;--cream:#ffe9bf;--steel:#c9ced6;--hit:#5fe0d0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--cream);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;user-select:none}
+header{width:min(100%,480px);display:flex;justify-content:space-between;padding:8px 12px;font-variant-numeric:tabular-nums}
+header{align-items:center}
+#stop{width:auto;padding:4px 16px}
+#stop:disabled{opacity:.35;cursor:default}
+#stage{position:relative;flex:1;width:min(100%,480px);min-height:0}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#menu{position:absolute;overflow-y:auto;justify-content:safe center!important;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:#2a0d0aee}
+#menu[hidden]{display:none}
+h1{margin:0;font:italic 900 3.4rem/1 Impact,"Arial Black",sans-serif;color:var(--amber)}
+button{flex:none;font:700 1.1rem system-ui,sans-serif;width:280px;padding:9px;border:2px solid var(--amber);border-radius:6px;background:transparent;color:var(--cream);cursor:pointer}
+button:hover,button:focus-visible{background:var(--amber);color:var(--bg)}
+</style>
+</head>
+<body>
+<header><span id="score">Score 0</span><span id="combo">Combo 0</span><button id="stop" disabled>Stop</button></header>
+<div id="stage">
+<canvas id="c" aria-label="Guitar fretboard"></canvas>
+<div id="menu"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const KEYS=['KeyA','KeyS','KeyD','KeyF','KeyG'],LEVELS=[['Very easy',75],['Easy',90],['Medium',108],['Hard',128],['Extreme',150]];
+const HITS=["Let It Be – The Beatles|Imagine – John Lennon|Someone Like You – Adele|Perfect – Ed Sheeran|All of Me – John Legend|Stay with Me – Sam Smith|Let Her Go – Passenger|Yellow – Coldplay|Knockin' on Heaven's Door – Bob Dylan|Wonderwall – Oasis", "We Will Rock You – Queen|Counting Stars – OneRepublic|Shape of You – Ed Sheeran|Riptide – Vance Joy|Believer – Imagine Dragons|Nothing Else Matters – Metallica|Boulevard of Broken Dreams – Green Day|Radioactive – Imagine Dragons|Viva la Vida – Coldplay|Dance Monkey – Tones and I", "Billie Jean – Michael Jackson|Seven Nation Army – The White Stripes|Smells Like Teen Spirit – Nirvana|Back in Black – AC/DC|Blinding Lights – The Weeknd|Zombie – The Cranberries|Numb – Linkin Park|Uptown Funk – Mark Ronson|Sweet Child o' Mine – Guns N' Roses|Levitating – Dua Lipa", "Enter Sandman – Metallica|Thunderstruck – AC/DC|Paranoid – Black Sabbath|Mr. Brightside – The Killers|Toxicity – System of a Down|In the End – Linkin Park|Kryptonite – 3 Doors Down|Livin' on a Prayer – Bon Jovi|Eye of the Tiger – Survivor|Crazy Train – Ozzy Osbourne", "Master of Puppets – Metallica|Painkiller – Judas Priest|Through the Fire and Flames – DragonForce|Raining Blood – Slayer|Chop Suey! – System of a Down|Duality – Slipknot|The Trooper – Iron Maiden|Holy Wars – Megadeth|Bat Country – Avenged Sevenfold|One – Metallica"];
+const GAPS=[.8,.55,.4,.28,.18];
+const NAMES=['Summer Line,Neon Night,Old Garage,First Ride,Morning Coffee,Blue Bicycle,Quiet Engine,City Lights,Long Road,Last Train',
+'Sugar Rain,Asphalt,Red Sneakers,Radio Days,Waves,Rust,Greenhouse,Weekend,Compass,Balcony',
+'Storm Front,Satellite,Iron Bridge,Wild Ride,Echo,Magnet,Midnight Diner,Ignition,Avalanche,Horizon',
+'Steel Wolf,Short Circuit,Ashes,Turbine,Black Ice,Nitro,Hammer,Vertigo,Volcano,Red Alert',
+'Crusher,Thunderclap,Hell Express,Titan,Chain Reaction,Meteor,Frenzy,The Forge,Tsunami,Final Boss'];
+const STYLES=[['pop',[60,62,64,67,69,72,74]],['rock',[52,55,57,58,59,62,64]],['metal',[52,53,55,57,59,60,64]]];
+function compose(level,k){
+  let seed=level*97+k*31+7;
+  const rnd=n=>(seed=(seed*48271)%2147483647)%n,[,scale]=STYLES[k%3];
+  const lens=[[4,4,2],[4,2,2],[2,2,2,1,1],[2,1,1,1,1],[1,1,1,1,2,.5,.5]][level];
+  let p=rnd(4);
+  const bar=()=>{const out=[];let left=8;while(left>0){const l=Math.min(left,lens[rnd(lens.length)]);p=Math.max(0,Math.min(6,p+rnd(5)-2));out.push({midi:scale[p],len:l});left-=l}return out};
+  const A=bar(),B=bar(),C=bar(),D=bar(),end=[{midi:scale[0],len:8}];
+  return [A,B,A,C,A,B,A,end,D,C,D,B,A,B,A,end].flat();
+}
+function laneOf(list){const p=[...new Set(list.map(n=>n.midi))].sort((a,b)=>a-b);list.forEach(n=>n.lane=Math.floor(p.indexOf(n.midi)*5/p.length))}
+const COL=['#5fe0d0','#f0a12b','#ff5d47','#ffe9bf','#b98cff'];
+let ac,out,notes=[],playing=false,t0=0,end=0,score=0,combo=0,best=0,hits=0,diff=1,flash=[0,0,0,0,0],text='',textT=0;
+const cache={};
+
+function setup(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  out=ac.createGain();out.gain.value=.8;
+  out.connect(ac.destination);
+}
+let amp;
+function string(f){
+  if(cache[f])return cache[f];
+  const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*2,sr),d=buf.getChannelData(0),n=Math.round(sr/f+.5);
+  let p=0;
+  for(let i=0;i<d.length;i++){
+    if(i<n){p+=.55*(Math.random()*2-1-p);d[i]=p}
+    else d[i]=(d[i-n]+d[i-n+1])*.4993;
+  }
+  return cache[f]=buf;
+}
+function filter(type,f,q,gain){
+  const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.gain.value=gain||0;return b;
+}
+function buildAmp(){
+  amp=ac.createGain();amp.gain.value=.7;
+  const drive=ac.createWaveShaper(),curve=new Float32Array(2048),level=ac.createGain();
+  for(let i=0;i<2048;i++){const x=i/1024-1;curve[i]=Math.tanh(fx.drive*x+.8)-Math.tanh(.8)}
+  drive.curve=curve;drive.oversample='4x';level.gain.value=.22;
+  const cab=filter('lowpass',fx.cut,.7);
+  amp.connect(filter('highpass',120,.7)).connect(drive).connect(filter('highpass',80,.7)).connect(filter('peaking',750,1,4)).connect(filter('peaking',2500,1.2,3)).connect(cab).connect(filter('lowpass',5000,.5)).connect(level).connect(out);
+  const echo=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();
+  echo.delayTime.value=.13;fb.gain.value=.3;wet.gain.value=fx.Delay?.3:0;
+  if(fx.Reverb){
+    const c=ac.createConvolver(),ir=ac.createBuffer(2,ac.sampleRate*1.8,ac.sampleRate),w=ac.createGain();
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+    c.buffer=ir;w.gain.value=.5;level.connect(c).connect(w).connect(out);
+  }
+  if(fx.Chorus){
+    const d=ac.createDelay(),lfo=ac.createOscillator(),depth=ac.createGain();
+    d.delayTime.value=.022;lfo.frequency.value=1.4;depth.gain.value=.004;
+    lfo.connect(depth).connect(d.delayTime);lfo.start();level.connect(d).connect(out);
+  }
+  level.connect(echo).connect(fb).connect(echo);echo.connect(wet).connect(out);
+}
+function riff(midi,len,when){
+  const s=ac.createBufferSource(),v=ac.createGain(),t=when||ac.currentTime,end=t+Math.max(.25,len);
+  s.buffer=string(440*Math.pow(2,(midi-12-69)/12));
+  const vib=ac.createOscillator(),depth=ac.createGain();
+  vib.frequency.value=5.5;depth.gain.setValueAtTime(0,t);depth.gain.linearRampToValueAtTime(12,t+.6);
+  vib.connect(depth).connect(s.detune);
+  v.gain.setValueAtTime(1,t);v.gain.setValueAtTime(1,end);v.gain.exponentialRampToValueAtTime(.001,end+.12);
+  s.connect(v).connect(amp);s.start(t);s.stop(end+.15);vib.start(t);vib.stop(end+.15);
+}
+function tone(t,f1,f2,len,vol,type){
+  const o=ac.createOscillator(),v=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);
+  v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(v).connect(out);o.start(t);o.stop(t+len);
+}
+let full,bg,src,rec=null,recT=0,last=null;
+async function ready(custom){
+  fx=custom?mine():DEF;
+  if(!ac)setup();
+  await ac.resume();
+  halt();out=ac.createGain();out.gain.value=.8;out.connect(ac.destination);buildAmp();
+}
+function halt(){playing=false;if(out){out.disconnect();amp&&amp.disconnect()}if(src){src.stop();src=null}$('stop').disabled=true;$('stop').textContent='Stop'}
+async function play(list,back,mode){
+  await ready(mode==='mine');last=[list,back,mode];
+  t0=ac.currentTime+2.5;
+  notes=list.map(n=>({...n,t:t0+n.at,done:false}));
+  if(mode&&mode.duration){
+    const base=ac.createBufferSource();base.buffer=back;base.connect(out);base.start(t0);
+    src=ac.createBufferSource();src.buffer=mode;full=ac.createGain();bg=ac.createGain();full.gain.value=0;
+    src.connect(full).connect(out);src.start(t0);
+  }else if(back&&mode!=='guitar'){
+    src=ac.createBufferSource();src.buffer=mode==='inst'?noVocals(back):back;
+    full=ac.createGain();bg=ac.createGain();full.gain.value=0;
+    src.connect(full).connect(out);src.connect(filter('peaking',700,.5,-22)).connect(bg).connect(out);src.start(t0);
+  }
+  end=t0+(back?back.duration:Math.max(...list.map(n=>n.at+n.len)))+1;
+  if(mode==='mine')drums(t0,end-t0-1);score=combo=best=hits=0;playing=true;hud();$('menu').hidden=true;$('stop').disabled=false;
+}
+function song(one,bpm){
+  const u=30/bpm;laneOf(one);let at=0;
+  play(one.map(n=>{const o={...n,at,len:n.len*u};at+=o.len;return o}));
+}
+function show(title,items,back){
+  const m=$('menu');m.hidden=false;m.innerHTML='<h1></h1>';m.firstChild.textContent=title;
+  if(back)items=[...items,['Back',back]];
+  for(const [label,fn] of items){
+    if(!fn){const p=document.createElement('p');p.textContent=label;m.append(p);continue}
+    const b=document.createElement('button');b.textContent=label;b.onclick=fn;m.append(b);
+  }
+}
+const home=()=>show('Riff Game',[['Play with the A S D F G keys or tap a string.'],['Play',modes]]);
+const modes=()=>show('How to play',[['Create your own',own],['Your own song',()=>upload()],['Levels',levels]],home);
+const levels=()=>show('Levels',LEVELS.map(([name],l)=>[name,()=>level(l)]),modes);
+const level=l=>show(LEVELS[l][0],[['Pick a file for each hit once. The game remembers it.'],
+  ...HITS[l].split('|').map(t=>[t,()=>hit(GAPS[l],t,()=>level(l))]),
+  ['Game songs (no file needed)',()=>show('Game songs',NAMES[l].split(',').map((t,k)=>[`${t} (${STYLES[k%3][0]})`,()=>song(compose(l,k),LEVELS[l][1])]),()=>level(l))]],levels);
+const STYLE={Pop:{drive:2,cut:5200,bpm:104,kick:[0,2],snare:[1,3]},Rock:{drive:5,cut:4200,bpm:120,kick:[0,2,2.5],snare:[1,3]},
+Blues:{drive:2.5,cut:3200,bpm:84,kick:[0,2],snare:[1,3],swing:true},Metal:{drive:14,cut:4800,bpm:150,kick:[0,.5,1,1.5,2,2.5,3,3.5],snare:[1,3]},
+Clean:{drive:1,cut:6000,bpm:90,kick:[],snare:[]}};
+const DEF={drive:5,cut:4200,Delay:true};
+let clips=[],fx=DEF;
+const my={style:'Rock',Delay:false,Reverb:false,Chorus:false,Distortion:false};
+function mine(){
+  const st=STYLE[my.style];
+  return {...my,drive:st.drive+(my.Distortion?10:0),cut:st.cut};
+}
+const own=()=>show('Create your own',[['Record one or more parts, then press Finish to join them.'],
+  ['Record',async()=>{await ready(true);rec=[];$('menu').hidden=true;$('stop').textContent='Stop recording';$('stop').disabled=false}],
+  [`Parts recorded: ${clips.length}`],...(clips.length?[['Finish',editor],['Delete all',()=>{clips=[];own()}]]:[])],modes);
+function stopRec(){
+  if(rec.length)clips.push(rec);
+  rec=null;halt();own();
+}
+function joined(){
+  const list=[];let off=0;
+  for(const c of clips){for(const n of c)list.push({...n,at:n.at+off});off+=c[c.length-1].at+.75}
+  return list;
+}
+function editor(){
+  halt();
+  const toggle=k=>[`${k}: ${my[k]?'on':'off'}`,()=>{my[k]=!my[k];editor()}];
+  show('Your song',[['Parts (tap one to move, copy or delete it)'],
+    ...clips.map((c,i)=>[`Part ${i+1} (${c.length} notes)`,()=>part(i)]),
+    ['Pedals'],...['Delay','Reverb','Chorus','Distortion'].map(toggle),
+    ['Style'],...Object.keys(STYLE).map(k=>[(my.style===k?'✓ ':'')+k,()=>{my.style=k;editor()}]),
+    ['Ready'],['Listen',listen],['Play as a game',()=>play(joined(),null,'mine')]],own);
+}
+function part(i){
+  const move=d=>{const j=i+d;if(clips[j])[clips[i],clips[j]]=[clips[j],clips[i]];editor()};
+  show(`Part ${i+1}`,[['Move earlier',()=>move(-1)],['Move later',()=>move(1)],
+    ['Copy',()=>{clips.splice(i+1,0,clips[i]);editor()}],['Delete',()=>{clips.splice(i,1);clips.length?editor():own()}]],editor);
+}
+function drums(from,len){
+  const st=STYLE[my.style],beat=60/st.bpm;
+  for(let b=0;b*beat<len;b++){
+    const t=from+b*beat,p=b%4;
+    for(const k of st.kick)if(Math.floor(k)===p)tone(t+(k%1)*beat,140,45,.14,.4,'sine');
+    if(st.snare.includes(p))tone(t,230,110,.12,.2,'triangle');
+    if(st.kick.length){tone(t,7000,6000,.03,.02,'square');tone(t+beat*(st.swing?.66:.5),7000,6000,.03,.02,'square')}
+  }
+}
+async function listen(){
+  await ready(true);
+  const list=joined(),from=ac.currentTime+.2,len=list[list.length-1].at+1;
+  drums(from,len);
+  list.forEach(n=>riff(n.midi,n.len,from+n.at));
+  show('Playing…',[['Stop',editor]]);
+}
+
+function store(mode,fn){
+  return new Promise((ok,no)=>{
+    const o=indexedDB.open('riff',1);
+    o.onupgradeneeded=()=>o.result.createObjectStore('songs');
+    o.onerror=()=>no(o.error);
+    o.onsuccess=()=>{const q=fn(o.result.transaction('songs',mode).objectStore('songs'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)};
+  });
+}
+async function load(file,gap,title,back){
+  try{
+    show('Listening…',[]);await ready();
+    const buf=await ac.decodeAudioData(await file.arrayBuffer());
+    const list=analyse(buf,gap);
+    if(!list.length)throw 0;
+    if(title!=='Your own song')try{await store('readwrite',t=>t.put(file,title))}catch(e){}
+    show(title,[['With vocals',()=>play(list,buf)],['Instrumental only',()=>play(list,buf,'inst')],['Guitar only',()=>play(list,buf,'guitar')],...(buf.numberOfChannels>1?[['Separate guitar (auto)',()=>split(buf,list)]]:[]),['Separate guitar track',stems],['Choose another file',()=>upload(gap,title,back,true)]],back);
+  }catch(e){show('Something went wrong',[['This file can’t be read. Try another MP3 or WAV.'],['Try again',()=>upload(gap,title,back,true)]],back)}
+}
+async function hit(gap,title,back){
+  let file;try{file=await store('readonly',t=>t.get(title))}catch(e){}
+  file?load(file,gap,title,back):upload(gap,title,back);
+}
+function stems(){
+  const files=[];
+  const pick=i=>()=>{
+    const f=document.createElement('input');f.type='file';f.accept='audio/*';
+    f.onchange=()=>{files[i]=f.files[0];menu()};f.click();
+  };
+  const go=async()=>{
+    if(!files[0]||!files[1])return;
+    try{
+      show('Listening…',[]);await ready();
+      const [base,gtr]=await Promise.all(files.map(async f=>ac.decodeAudioData(await f.arrayBuffer())));
+      const list=analyse(gtr,.3);if(!list.length)throw 0;
+      show('Ready',[['Play',()=>play(list,base,gtr)]],modes);
+    }catch(e){show('Something went wrong',[['These files can’t be read. Try other ones.']],stems)}
+  };
+  const menu=()=>show('Separate tracks',[['You need the same song split into two files, for example by a stem separation app.'],
+    [files[0]?files[0].name:'1. Song without guitar',pick(0)],[files[1]?files[1].name:'2. Guitar only',pick(1)],['Continue',go]],modes);
+  menu();
+}
+function split(buf,list){
+  const l=buf.getChannelData(0),r=buf.getChannelData(1);
+  const base=ac.createBuffer(1,buf.length,buf.sampleRate),gtr=ac.createBuffer(1,buf.length,buf.sampleRate);
+  const b=base.getChannelData(0),g=gtr.getChannelData(0);
+  for(let i=0;i<b.length;i++){b[i]=(l[i]+r[i])/2;g[i]=(l[i]-r[i])/2}
+  const found=analyse(gtr,.3);
+  play(found.length?found:list,base,gtr);
+}
+function upload(gap=.3,title='Your own song',back=modes,again){
+  show(title,[['Choose an audio file (MP3, WAV…). It stays on your device. Rhythm and notes are only estimated.'],['Choose file',()=>{
+    const f=document.createElement('input');f.type='file';f.accept='audio/*';
+    f.onchange=()=>load(f.files[0],gap,title,back);f.click();
+  }]],back);
+}
+function analyse(buf,gap){
+  const d=buf.getChannelData(0),sr=buf.sampleRate,hop=1024,e=[],list=[];
+  for(let i=0;i+hop<d.length;i+=hop){let s=0;for(let j=i;j<i+hop;j++)s+=d[j]*d[j];e.push(Math.sqrt(s/hop))}
+  const flux=e.map((v,i)=>Math.max(0,v-(e[i-1]||0)));
+  let prev=-1;
+  for(let i=2;i<flux.length-2;i++){
+    const near=flux.slice(Math.max(0,i-20),i+20),mean=near.reduce((a,b)=>a+b,0)/near.length,at=i*hop/sr;
+    if(flux[i]>mean*1.8&&flux[i]>.008&&flux[i]>=flux[i-1]&&flux[i]>=flux[i+1]&&at-prev>gap){
+      list.push({at,len:.3,midi:pitch(d,i*hop+hop,sr)});prev=at;
+    }
+  }
+  laneOf(list);return list;
+}
+function pitch(d,start,sr){
+  const k=4,r=sr/k,x=[];for(let i=0;i<1024;i++)x.push(d[start+i*k]||0);
+  let best=0,lag=0;
+  for(let l=Math.floor(r/700);l<r/80;l++){
+    let c=0,a=0,b=0;for(let i=0;i<600;i++){c+=x[i]*x[i+l];a+=x[i]*x[i];b+=x[i+l]*x[i+l]}
+    const v=c/Math.sqrt(a*b+1e-9);if(v>best+.02){best=v;lag=l}
+  }
+  return lag?Math.round(69+12*Math.log2(r/lag/440))+12:64;
+}
+function hud(){$('score').textContent='Score '+score;$('combo').textContent='Combo '+combo}
+function say(s){text=s;textT=performance.now()}
+function guitar(on,len){
+  const t=ac.currentTime;
+  for(const [g,now,later] of [[full,on?1:0,0],[bg,on?0:1,1]]){
+    g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(now,t,.02);
+    if(on)g.gain.setTargetAtTime(later,t+Math.max(.45,len),.05);
+  }
+}
+function noVocals(b){
+  const l=b.getChannelData(0),stereo=b.numberOfChannels>1,r=b.getChannelData(stereo?1:0);
+  const o=ac.createBuffer(1,b.length,b.sampleRate),d=o.getChannelData(0),k=2*Math.PI*150/b.sampleRate;
+  let low=0;
+  for(let i=0;i<d.length;i++){low+=k*((l[i]+r[i])/2-low);d[i]=stereo?(l[i]-r[i])*.7+low:l[i]}
+  return o;
+}
+function miss(pressed){combo=0;say('Miss');if(src)guitar(false);hud()}
+function press(lane){
+  flash[lane]=performance.now();
+  if(rec){const t=ac.currentTime,midi=[64,67,69,71,74][lane];if(!rec.length)recT=t;rec.push({lane,midi,at:t-recT,len:.35});riff(midi,.35);return}
+  if(!playing)return;
+  const now=ac.currentTime;
+  const n=notes.find(n=>!n.done&&n.lane===lane&&Math.abs(n.t-now)<.16);
+  if(!n){miss(true);return}
+  n.done=true;hits++;combo++;best=Math.max(best,combo);
+  const perfect=Math.abs(n.t-now)<.06;
+  score+=(perfect?100:50)*Math.min(4,1+Math.floor(combo/10));
+  say(perfect?'Perfect!':'Good');if(src)guitar(true,n.len);else riff(n.midi,n.len);hud();
+}
+function finish(){
+  halt();
+  show('Score '+score,[[`Hit ${hits} of ${notes.length}, best combo ${best}.`],['Play again',()=>play(...last)]],modes);
+}
+function draw(){
+  const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight,now=performance.now();
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  g.setTransform(r,0,0,r,0,0);
+  g.fillStyle='#4a1c0e';g.fillRect(0,0,W,H);
+  const lw=W/5,y=H-80,t=ac?ac.currentTime:0;
+  g.fillStyle='#c9ced655';
+  if(playing)for(let i=0;i<20;i++){const fy=y-((i*120-(t-t0)*300)%2400+2400)%2400+120;g.fillRect(0,fy,W,3)}
+  g.fillStyle='#160604';g.fillRect(0,y-26,W,52);
+  for(let i=0;i<5;i++){
+    const x=lw*(i+.5),a=Math.max(0,1-(now-flash[i])/300);
+    g.strokeStyle=a?COL[i]:'#c9ced6';g.lineWidth=5-i*.8;g.beginPath();g.moveTo(x,0);
+    for(let yy=0;yy<=H;yy+=8)g.lineTo(x+Math.sin(yy/H*Math.PI)*Math.sin(now/12)*a*9,yy);
+    g.stroke();
+    g.lineWidth=3;g.strokeStyle=COL[i];g.beginPath();g.arc(x,y,22,0,7);g.stroke();
+    g.fillStyle=COL[i];g.font='700 15px system-ui';g.textAlign='center';g.fillText('ASDFG'[i],x,H-25);
+  }
+  if(playing){
+    for(const n of notes){
+      if(n.done)continue;
+      const d=n.t-t;
+      if(d<-.16){n.done=true;miss();continue}
+      if(d>2.5)break;
+      g.fillStyle=COL[n.lane];g.beginPath();g.arc(lw*(n.lane+.5),y-d*300,19,0,7);g.fill();
+    }
+    if(t<t0){g.fillStyle='#ffe9bf';g.font='900 64px Impact,sans-serif';g.fillText(Math.ceil(t0-t),W/2,H/2)}
+    if(t>end)finish();
+  }
+  if(now-textT<450){g.fillStyle='#ffe9bf';g.font='italic 900 30px Impact,sans-serif';g.fillText(text,W/2,y-60)}
+  requestAnimationFrame(draw);
+}
+$('stop').onclick=()=>{if(rec)stopRec();else if(playing)finish()};
+addEventListener('keydown',e=>{
+  if(e.code==='Escape')$('stop').click();
+  const i=KEYS.indexOf(e.code);
+  if(i>=0&&!e.repeat)press(i);
+});
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();press(Math.min(4,Math.floor((e.clientX-r.left)/r.width*5)))});
+home();draw();
+</script>
+</body>
+</html>
