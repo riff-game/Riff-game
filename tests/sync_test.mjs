@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 // Test synchronizace herních not a plánování zvuku.
 // Běží v Node bez prohlížeče: AudioContext je nahrazen záznamovou atrapou, která si pamatuje časy start().
 // Spuštění z kořene repozitáře: node tests/sync_test.mjs
@@ -6,7 +7,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const mod = p => import(path.join(root, 'js', p));
+const mod = p => import(pathToFileURL(path.join(root, 'js', p)).href);
 
 // --- atrapa Web Audio API ---
 const scheduled = []; // {kind: 'osc'|'src', t, buffer}

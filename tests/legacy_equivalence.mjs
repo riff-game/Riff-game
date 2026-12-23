@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 // Porovnání čistých částí refaktorovaného kódu s původním monolitickým index.html.
 // Původní soubor: tests/fixtures/legacy-index.html. Spuštění: node tests/legacy_equivalence.mjs
 import fs from 'fs';
@@ -6,9 +7,9 @@ import assert from 'assert';
 import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const C = await import(path.join(root, 'js/config.js'));
-const { compose } = await import(path.join(root, 'js/game/compose.js'));
-const { laneOf, joinClips } = await import(path.join(root, 'js/game/notes.js'));
+const C = await import(pathToFileURL(path.join(root, 'js/config.js')).href);
+const { compose } = await import(pathToFileURL(path.join(root, 'js/game/compose.js')).href);
+const { laneOf, joinClips } = await import(pathToFileURL(path.join(root, 'js/game/notes.js')).href);
 
 // Vyjmout skript z původního souboru a spustit jeho deklarace (konstanty, compose, laneOf, joined)
 const legacy = fs.readFileSync(path.join(root, 'tests/fixtures/legacy-index.html'), 'utf8');
