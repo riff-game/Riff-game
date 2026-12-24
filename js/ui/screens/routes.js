@@ -1,10 +1,11 @@
-// Jediné místo, které zná všechny obrazovky: registruje je pod jmény pro go().
+﻿// Jediné místo, které zná všechny obrazovky: registruje je pod jmény pro go().
 // Vstupní bod (main.js) ho importuje před prvním go().
 import { route } from '../navigation.js';
+import { onlinePlaybackScreen } from './onlinePlayback.js';
 import { homeScreen, modesScreen, levelsScreen, levelScreen } from './mainMenu.js';
 import { ownScreen, editorScreen } from './ownSong.js';
 import { uploadScreen, hitScreen } from './customSong.js';
-import { songsScreen, bundledScreen } from './songs.js';
+import { songsScreen, bundledScreen, resumeSongs } from './songs.js';
 
 route('home', homeScreen);
 route('modes', modesScreen);
@@ -16,3 +17,6 @@ route('upload', uploadScreen);
 route('hit', hitScreen);
 route('songs', songsScreen);
 route('bundled', bundledScreen);
+
+route('resumeSongs', resumeSongs);
+route('onlinePlayback', onlinePlaybackScreen);

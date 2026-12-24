@@ -1,7 +1,14 @@
+﻿import { getApprovedCover } from '../../songs/approvedCovers.js';
+import { icon } from '../icons.js';
+import { isApprovedTrack } from '../../songs/approvedTracks.js';
+import { searchOnline } from '../../songs/search.js';
+
 // Obrazovky bundlovaných skladeb: seznam úrovně a výběr jedné skladby
 import { show } from '../menu.js';
 import { go, navigationRevision } from '../navigation.js';
-import { LEVELS } from '../../config.js';
+import { LEVELS, LEVEL_HITS, LEVEL_GAPS, LEVEL_SONGS, SONG_STYLES } from '../../config.js';
+import { compose } from '../../game/compose.js';
+import { playSong } from '../../game/session.js';
 import { listSongs, loadSong } from '../../songs/catalog.js';
 import { playOptions } from '../playOptions.js';
 
@@ -12,19 +19,581 @@ export function songLabel(m) {
   return `${artist} – ${title}${bpm}`;
 }
 
-export async function songsScreen(l) {
-  const revision = navigationRevision();
-  const title = `Songs – ${LEVELS[l][0]}`, back = () => go('level', l);
-  show(title, [['Loading…']], back);
-  let res;
-  try { res = await listSongs(l); } catch (e) { res = { songs: [], skipped: 0 }; }
-  if (revision !== navigationRevision()) return;
-  const info = [];
-  if (!res.songs.length) info.push(['No songs for this level yet.']);
-  if (res.skipped) info.push([`${res.skipped} song(s) skipped because of invalid data (see console).`]);
-  show(title, [...info, ...res.songs.map(m => [songLabel(m), () => go('bundled', m.id, l)])], back);
+let activeSource = 'online';
+let activeLevel = 0;
+const selectionMemory = new Map();
+
+export function resumeSongs() {
+  return go('songs', activeLevel, activeSource);
 }
 
+export async function songsScreen(l = 0, source = activeSource) {
+  const revision = navigationRevision();
+  activeSource = source;
+  activeLevel = l;
+
+  const key = source;
+  const memory = selectionMemory.get(key) ?? {
+    id: null,
+    query: '',
+    scroll: 0
+  };
+
+  selectionMemory.set(key, memory);
+
+  const back = () => go('modes');
+  const returnToSongs = () => go('songs', l, source);
+
+  show('Song Select', [], back, { screen: 'songs' });
+
+  const content = document.querySelector('#menu .screen-content');
+
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  }
+
+  function button(label, className, action) {
+    const b = element('button', className, label);
+    b.type = 'button';
+    b.onclick = action;
+    return b;
+  }
+
+  const difficulties = element('div', 'difficulty-tabs');
+  difficulties.setAttribute('role', 'group');
+  difficulties.setAttribute('aria-label', 'Difficulty');
+
+  LEVELS.forEach(([name], index) => {
+    const b = button(name, 'difficulty-tab',
+      () => go('songs', index, source));
+
+    b.dataset.level = String(index);
+    b.setAttribute('aria-pressed', String(index === l));
+    difficulties.append(b);
+  });
+
+  const layout = element('div', 'song-layout');
+  const detail = element('section', 'song-detail');
+  const library = element('section', 'song-library');
+
+  const sources = element('div', 'music-filters');
+
+  function filterSelect(label, options, value) {
+    const field = element('select', 'music-filter');
+    field.setAttribute('aria-label', label);
+
+    for (const [id, name] of options) {
+      const option = element('option', '', name);
+      option.value = id;
+      field.append(option);
+    }
+
+    field.value = value;
+    return field;
+  }
+
+  const genre = filterSelect('Genre', [
+    ['', 'All genres'],
+    ['rock', 'Rock'],
+    ['metal', 'Metal'],
+    ['hip hop', 'Hip-hop / Rap'],
+    ['pop', 'Pop'],
+    ['electronic', 'Electronic'],
+    ['jazz', 'Jazz'],
+    ['classical', 'Classical']
+  ], memory.genre ?? '');
+
+  const provider = filterSelect('Music source', [
+    ['', 'All sources'],
+    ['jamendo', 'Jamendo'],
+    ['archive', 'Internet Archive'],
+    ['openverse', 'Openverse']
+  ], memory.provider ?? '');
+
+  const sorting = filterSelect('Sort by', [
+    ['relevance', 'Relevance'],
+    ['title', 'Song title'],
+    ['artist', 'Artist'],
+    ['shortest', 'Shortest'],
+    ['longest', 'Longest']
+  ], memory.sorting ?? 'relevance');
+
+  sources.append(genre, provider, sorting);
+
+  const search = element('input', 'song-search');
+  search.type = 'search';
+  search.placeholder = 'Search songs...';
+  search.setAttribute('aria-label', 'Search songs');
+
+  const count = element('div', 'song-count');
+  count.setAttribute('aria-live', 'polite');
+
+  const list = element('div', 'song-carousel');
+
+  const searchField = element('div', 'song-search-field');
+  searchField.append(icon('search'), search);
+
+  library.append(searchField, sources, count, list);
+  layout.append(detail, library);
+  content.append(difficulties, layout);
+
+  let tracks = [];
+  let selected = null;
+
+  search.value = memory.query;
+
+  list.addEventListener('scroll', () => {
+    memory.scroll = list.scrollTop;
+  }, { passive: true });
+
+  function attachCover(container, track) {
+    const coverUrl = getApprovedCover(track);
+
+    if (!coverUrl) return;
+
+    const img = document.createElement('img');
+    img.className = 'song-cover-image';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+
+    img.addEventListener('load', () => {
+      container.classList.add('has-cover');
+    }, { once: true });
+
+    img.addEventListener('error', () => {
+      img.remove();
+    }, { once: true });
+
+    container.append(img);
+    img.src = coverUrl;
+  }
+
+  function select(track) {
+    selected = track;
+    if (track) memory.id = track.id;
+    detail.replaceChildren();
+
+    const artwork = element('div', 'song-artwork');
+    const seed = track?.label ?? 'RIFF';
+    let hash = 2166136261;
+
+    for (const char of seed) {
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    }
+
+    const hue = hash % 360;
+    const secondary = (hue + 55) % 360;
+
+    artwork.style.background = `
+      radial-gradient(
+        ellipse at 25% 15%,
+        hsla(${hue}, 65%, 55%, .55),
+        transparent 70%
+      ),
+      linear-gradient(
+        135deg,
+        hsl(${hue}, 38%, 25%),
+        hsl(${secondary}, 35%, 14%)
+      )`;
+
+    artwork.style.color = `hsl(${hue}, 85%, 82%)`;
+
+    const bars = Array.from({ length: 31 }, (_, i) => {
+      const amplitude =
+        8 + Math.abs(Math.sin(i * 1.7 + hash % 97)
+        * Math.cos(i * .24)) * 65;
+
+      return `<rect x="${27 + i * 6}"
+        y="${60 - amplitude / 2}"
+        width="3" height="${amplitude}"
+        rx="1.5" fill="currentColor" opacity=".85"/>`;
+    }).join('');
+
+    artwork.innerHTML = `
+      <svg viewBox="0 0 240 120" aria-hidden="true">
+        <g fill="currentColor" opacity=".06">
+          <path d="M0 0H75L0 95Z"/>
+          <path d="M150 0H240V100Z"/>
+          <path d="M0 120L110 0L175 120Z"/>
+        </g>
+
+        <g fill="none" stroke="currentColor">
+          <circle cx="120" cy="60" r="49" opacity=".15"/>
+          <circle cx="120" cy="60" r="38" opacity=".25"/>
+          <circle cx="120" cy="60" r="29" opacity=".15"/>
+        </g>
+
+        ${bars}
+
+        <text x="12" y="110" fill="currentColor"
+          font-size="5" letter-spacing="2"
+          opacity=".7">RIFF / GAME</text>
+      </svg>`;
+    attachCover(artwork, track);
+    detail.append(artwork);
+
+    if (!track) {
+      detail.append(
+        element('h2', 'song-title', 'Your music starts here'),
+        element('p', 'song-artist', 'No track selected.')
+      );
+      return;
+    }
+
+    detail.append(
+      element('h2', 'song-title', track.title),
+      element('p', 'song-artist', track.artist)
+    );
+
+    const stats = element('div', 'song-stats');
+
+    for (const [label, value] of [
+      ['Tempo', track.bpm],
+      ['Duration', track.duration],
+      ['Difficulty', LEVELS[l][0]]
+    ]) {
+      const stat = element('div', 'song-stat');
+      stat.append(
+        element('small', '', label),
+        element('strong', '', value)
+      );
+      stats.append(stat);
+    }
+
+    detail.append(
+      stats,
+      element('p', 'song-estimate', track.description),
+      button(track.actionLabel, 'song-play', track.action)
+    );
+
+    detail.querySelector('.song-play').prepend(
+      icon(track.actionLabel === 'View source'
+        ? 'external-link' : 'play')
+    );
+
+    if (track.license && track.provider) {
+      const attribution = element('div', 'song-attribution');
+
+      const licenseLink = element(
+        'a', 'song-license', track.license.type + ' ' + track.license.version
+      );
+
+      licenseLink.href = track.license.url;
+      licenseLink.target = '_blank';
+      licenseLink.rel = 'noopener noreferrer';
+
+      const status = element(
+        'span',
+        'song-license-status',
+        track.licenseStatus === 'candidate'
+          ? 'License candidate'
+          : 'License review required'
+      );
+
+      status.dataset.status = track.licenseStatus;
+
+      const sourceLink = element(
+        'a', 'song-license', 'Original source'
+      );
+
+      sourceLink.href = track.sourceUrl;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener noreferrer';
+
+      attribution.append(sourceLink);
+
+      attribution.append(
+        element('span', '', track.provider.toUpperCase()),
+        licenseLink,
+        status
+      );
+
+      detail.insertBefore(
+        attribution,
+        detail.querySelector('.song-play')
+      );
+    }
+
+    for (const b of list.querySelectorAll('button')) {
+      const active = b.dataset.id === track.id;
+      b.classList.toggle('selected', active);
+      b.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function render() {
+    const query = search.value.trim().toLowerCase();
+
+    const matches = source === 'online'
+      ? [...tracks]
+      : tracks.filter(track =>
+          track.label.toLowerCase().includes(query)
+        );
+
+    function relevance(track) {
+      if (!query) return 0;
+
+      const title = track.title.toLowerCase();
+      const artist = track.artist.toLowerCase();
+      const album = String(track.album ?? '').toLowerCase();
+
+      if (title === query) return 100;
+      if (artist === query) return 90;
+      if (title.startsWith(query)) return 80;
+      if (title.includes(query)) return 60;
+      if (artist.includes(query)) return 50;
+      if (album.includes(query)) return 30;
+
+      return 0;
+    }
+
+    matches.sort((a, b) => {
+      switch (sorting.value) {
+        case 'title':
+          return a.title.localeCompare(b.title);
+        case 'artist':
+          return a.artist.localeCompare(b.artist);
+        case 'shortest':
+          return a.durationSec - b.durationSec;
+        case 'longest':
+          return b.durationSec - a.durationSec;
+        default:
+          return relevance(b) - relevance(a);
+      }
+    });
+
+    list.removeAttribute('aria-busy');
+    list.replaceChildren();
+    count.textContent = `${matches.length} / ${tracks.length} tracks`;
+
+    for (const track of matches) {
+      const b = button('', 'song-entry', () => select(track));
+      b.dataset.id = track.id;
+      b.setAttribute('aria-label', track.label);
+
+      const thumb = element('span', 'song-thumbnail');
+      thumb.setAttribute('aria-hidden', 'true');
+      thumb.append(icon('music'));
+
+      const text = element('span', 'song-entry-text');
+      text.append(
+        element('strong', '', track.title),
+        element('small', '', track.artist)
+      );
+
+      attachCover(thumb, track);
+      b.append(thumb, text);
+      list.append(b);
+    }
+
+    if (!matches.length) {
+      list.append(element('p', 'song-empty',
+        query ? 'No matching tracks.' : 'No songs available.'
+      ));
+    }
+
+    select(matches.find(track => track.id === (selected?.id ?? memory.id))
+      ?? matches[0] ?? null);
+  }
+
+  search.addEventListener('input', () => {
+    memory.query = search.value;
+    memory.scroll = 0;
+    render();
+  });
+
+  if (source === 'online') {
+    search.placeholder = 'Search songs, artists, albums...';
+
+    let controller = null;
+    let timer = null;
+
+    async function loadOnline() {
+      if (revision !== navigationRevision()) return;
+
+      controller?.abort();
+
+      const request = new AbortController();
+      controller = request;
+
+      tracks = [];
+      render();
+      count.textContent = 'Discovering music...';
+
+      list.setAttribute('aria-busy', 'true');
+    list.replaceChildren();
+
+      for (let i = 0; i < 7; i++) {
+        const ghost = element('button', 'song-entry song-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.tabIndex = -1;
+
+        ghost.append(
+          element('span', 'song-thumbnail ghost-cover'),
+          element('span', 'song-entry-text ghost-lines')
+        );
+
+        list.append(ghost);
+      }
+
+      try {
+        const result = await searchOnline({
+          query: [search.value.trim(), genre.value].filter(Boolean).join(' '),
+          sources: provider.value ? [provider.value] : undefined,
+          limit: 20,
+          signal: request.signal
+        });
+
+        if (
+          request.signal.aborted ||
+          revision !== navigationRevision()
+        ) return;
+
+        tracks = result.tracks.map(track => {
+          const seconds = Math.floor(track.durationSec);
+
+          return {
+            ...track,
+            label: `${track.artist ?? 'Unknown artist'} - ${track.title}`,
+            artist: track.artist ?? 'Unknown artist',
+            bpm: track.bpm === null
+              ? 'Unknown'
+              : `${track.bpm} BPM`,
+            duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+            description: 'Online music. Planned processing: automatic note generation and optional audio separation. Playback not yet enabled.',
+            actionLabel: isApprovedTrack(track) ? 'Play' : 'View source',
+            action: () => isApprovedTrack(track)
+              ? go('onlinePlayback', track, l, returnToSongs)
+              : window.open(
+              track.sourceUrl,
+              '_blank',
+              'noopener,noreferrer'
+            )
+          };
+        });
+
+        render();
+
+        list.scrollTop = memory.scroll;
+        count.textContent = `${tracks.length} online tracks`;
+
+        if (result.errors.length) {
+          count.textContent +=
+            ` / ${result.errors.length} unavailable source(s)`;
+        }
+      } catch (error) {
+        if (
+          request.signal.aborted ||
+          revision !== navigationRevision()
+        ) return;
+
+        count.textContent = 'Online search failed. Try again.';
+      }
+    }
+
+    search.addEventListener('input', () => {
+      controller?.abort();
+      clearTimeout(timer);
+      timer = setTimeout(loadOnline, 650);
+    });
+
+    function updateFilters() {
+      memory.genre = genre.value;
+      memory.provider = provider.value;
+      memory.scroll = 0;
+
+      clearTimeout(timer);
+      loadOnline();
+    }
+
+    genre.addEventListener('change', updateFilters);
+    provider.addEventListener('change', updateFilters);
+
+    sorting.addEventListener('change', () => {
+      memory.sorting = sorting.value;
+      render();
+    });
+
+    await loadOnline();
+    return;
+
+  } else if (source === 'popular') {
+    tracks = LEVEL_HITS[l].split('|').map((label, index) => {
+      const [title, artist] = label.split(' \u2013 ');
+
+      return {
+        id: `popular-${index}`,
+        label,
+        title,
+        artist: artist ?? 'Unknown artist',
+        bpm: 'Unknown',
+        duration: 'Unknown',
+        description: 'Choose your audio once. The game remembers it.',
+        actionLabel: 'Open song',
+        action: () => go('hit', LEVEL_GAPS[l], label, returnToSongs)
+      };
+    });
+  } else if (source === 'game') {
+    tracks = LEVEL_SONGS[l].split(',').map((title, index) => {
+      const style = SONG_STYLES[index % 3][0];
+
+      return {
+        id: `game-${index}`,
+        label: `${title} (${style})`,
+        title,
+        artist: `RIFF Originals / ${style}`,
+        bpm: `${LEVELS[l][1]} BPM`,
+        duration: 'Generated',
+        description: 'Original generated track. No audio file required.',
+        actionLabel: 'Play',
+        action: () => playSong(compose(l, index), LEVELS[l][1])
+      };
+    });
+  } else {
+    count.textContent = 'Loading library...';
+
+    let res;
+    try {
+      res = await listSongs(l);
+    } catch (e) {
+      res = { songs: [], skipped: 0 };
+    }
+
+    if (revision !== navigationRevision()) return;
+
+    if (res.skipped) {
+      content.append(element('p', 'song-estimate',
+        `${res.skipped} song(s) skipped because of invalid data (see console).`
+      ));
+    }
+
+    tracks = res.songs.map(song => {
+      const seconds = Math.floor(song.durationSec);
+
+      return {
+        id: song.id,
+        label: songLabel(song),
+        title: song.title ?? 'Unknown title',
+        artist: song.artist ?? 'Unknown artist',
+        bpm: song.bpm === null ? 'Unknown' : `${song.bpm} BPM`,
+        duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+        description: song.bpmSource === 'estimated'
+          ? 'Tempo is estimated.'
+          : 'Available in your library.',
+        actionLabel: 'Play',
+        action: () => go('bundled', song.id, l)
+      };
+    });
+  }
+
+  render();
+  list.scrollTop = memory.scroll;
+}
 export async function bundledScreen(id, l) {
   const revision = navigationRevision();
   const back = () => go('songs', l);
