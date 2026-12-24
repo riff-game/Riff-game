@@ -12,7 +12,7 @@ export function uploadScreen(gap = .3, title = 'Your own song', back = () => go(
     const f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*';
     f.onchange = () => load(f.files[0], gap, title, back);
     f.click();
-  }]], back);
+  }]], back, { screen: 'upload' });
 }
 
 async function load(file, gap, title, back) {
@@ -53,13 +53,13 @@ export function stems() {
       const [base, gtr] = await Promise.all(files.map(async f => state.ac.decodeAudioData(await f.arrayBuffer())));
       const list = analyse(gtr, .3);
       if (!list.length) throw 0;
-      show('Ready', [['Play', () => play(list, base, gtr)]], () => go('modes'));
+      show('Ready', [['Play', () => play(list, base, gtr)]], () => go('modes'), { screen: 'stems' });
     } catch (e) {
       show('Something went wrong', [['These files can’t be read. Try other ones.']], stems);
     }
   };
   const menu = () => show('Separate tracks', [['You need the same song split into two files, for example by a stem separation app.'],
     [files[0] ? files[0].name : '1. Song without guitar', pick(0)], [files[1] ? files[1].name : '2. Guitar only', pick(1)], ['Continue', submit]],
-    () => go('modes'));
+    () => go('modes'), { screen: 'stems' });
   menu();
 }

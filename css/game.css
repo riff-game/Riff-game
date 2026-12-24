@@ -1,4 +1,82 @@
-/* Herní obrazovka: horní HUD, herní plátno */
-header{width:min(100%,480px);display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-variant-numeric:tabular-nums}
-#stage{position:relative;flex:1;width:min(100%,480px);min-height:0}
-canvas{width:100%;height:100%;display:block;touch-action:none}
+/* RIFF — Gameplay interface */
+
+header {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  width: min(100%, 560px);
+  min-height: 76px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #1d1927;
+  font-variant-numeric: tabular-nums;
+}
+
+#score,
+#combo {
+  font-size: clamp(.85rem, 3.2vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+#score {
+  color: var(--text);
+}
+
+#combo {
+  color: var(--accent-light);
+  text-align: center;
+}
+
+#stop {
+  min-height: 36px;
+  font-size: .85rem;
+  font-weight: 650;
+  transition: background .2s, border-color .2s;
+}
+
+#stop:not(:disabled):hover {
+  background: #633044;
+  border-color: #ef6278;
+}
+
+#stage {
+  position: relative;
+  flex: 1;
+  width: min(100%, 560px);
+  min-height: 0;
+  background: #17141f;
+}
+
+#stage:has(#menu[hidden]) {
+  box-shadow: 0 0 100px #00000055;
+  border-inline: 1px solid #ffffff0d;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+body:has(#menu[hidden]) {
+  background:
+    radial-gradient(ellipse at 50% 30%, #30233e, transparent 70%),
+    #111019;
+}
+
+@media (max-width: 600px) {
+  header {
+    min-height: 62px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  #stage:has(#menu[hidden]) {
+    border-inline: 0;
+  }
+}

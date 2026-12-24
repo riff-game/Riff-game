@@ -28,9 +28,10 @@ export function halt() {
 }
 
 // mode: 'mine' | 'inst' | 'guitar' | AudioBuffer (oddělená kytara)
-export async function play(list, back, mode) {
+export async function play(list, back, mode, credits = null) {
   await ready(mode === 'mine');
-  state.last = [list, back, mode];
+  state.last = [list, back, mode, credits];
+  state.credits = credits;
   state.t0 = state.ac.currentTime + START_DELAY;
   state.notes = list.map(n => ({ ...n, t: state.t0 + n.at, done: false }));
   if (mode && mode.duration) {

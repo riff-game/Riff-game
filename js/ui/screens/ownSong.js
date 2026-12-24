@@ -14,7 +14,7 @@ export function ownScreen() {
     ['Record', async () => { await ready(true); state.rec = []; $('menu').hidden = true; $('stop').textContent = 'Stop recording'; $('stop').disabled = false }],
     [`Parts recorded: ${state.clips.length}`],
     ...(state.clips.length ? [['Finish', () => editorScreen()], ['Delete all', () => { state.clips = []; ownScreen() }]] : [])],
-    () => go('modes'));
+    () => go('modes'), { screen: 'studio' });
 }
 
 // Ukončení nahrávání (tlačítko Stop během nahrávání)
@@ -33,7 +33,7 @@ export function editorScreen() {
     ['Pedals'], ...['Delay', 'Reverb', 'Chorus', 'Distortion'].map(toggle),
     ['Style'], ...Object.keys(STYLE_PRESETS).map(k => [(state.my.style === k ? '✓ ' : '') + k, () => { state.my.style = k; editorScreen() }]),
     ['Ready'], ['Listen', listen], ['Play as a game', () => play(joinClips(state.clips), null, 'mine')]],
-    () => ownScreen());
+    () => ownScreen(), { screen: 'editor' });
 }
 
 function part(i) {
@@ -41,7 +41,7 @@ function part(i) {
   show(`Part ${i + 1}`, [['Move earlier', () => move(-1)], ['Move later', () => move(1)],
     ['Copy', () => { state.clips.splice(i + 1, 0, state.clips[i]); editorScreen() }],
     ['Delete', () => { state.clips.splice(i, 1); state.clips.length ? editorScreen() : ownScreen() }]],
-    () => editorScreen());
+    () => editorScreen(), { screen: 'editor' });
 }
 
 async function listen() {

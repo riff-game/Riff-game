@@ -1,4 +1,4 @@
-// Sdílený stav aplikace. Moduly ho čtou a mění přes objekt `state`,
+﻿// Sdílený stav aplikace. Moduly ho čtou a mění přes objekt `state`,
 // protože ES moduly nedovolují přiřazovat do importovaných proměnných.
 import { DEFAULT_FX, DEFAULT_SONG_SETTINGS } from '../config.js';
 
@@ -24,6 +24,7 @@ export const state = {
   flash: [0, 0, 0, 0, 0], // čas posledního stisku každé struny
   text: '',          // krátká zpětná vazba ("Perfect!")
   textT: 0,
+  credits: null,
   last: null,        // [list, back, mode] pro "Play again"
 
   // Nahrávání vlastní skladby

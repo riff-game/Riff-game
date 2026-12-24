@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """End-to-end regresní testy v headless Chromiu (desktop + mobil).
 
 Spuštění z kořene repozitáře:
@@ -112,16 +112,32 @@ def scenario_navigation_and_game(pg, c, vp):
     page.wait_for_timeout(500)
     c.eq(f"[{vp}] domovská obrazovka", menu_title(page), "Riff Game")
     c.true(f"[{vp}] plátno má šířku", page.evaluate("document.getElementById('c').clientWidth") > 0)
-    page.click("button:text-is('Play')")
+    page.get_by_role("button", name="Play", exact=True).click()
     c.eq(f"[{vp}] způsob hry", menu_title(page), "How to play")
-    page.click("button:text-is('Levels')")
-    c.eq(f"[{vp}] úrovně", menu_title(page), "Levels")
-    page.click("button:text-is('Very easy')")
-    c.eq(f"[{vp}] úroveň Very easy", menu_title(page), "Very easy")
-    c.eq(f"[{vp}] počet tlačítek v úrovni (10 hitů, Songs, Game songs, Back)", page.locator("#menu button").count(), 13)
-    page.click("button:text-is('Game songs (no file needed)')")
-    c.eq(f"[{vp}] herní skladby", menu_title(page), "Game songs")
-    page.locator("#menu button").first.click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    c.eq(f"[{vp}] úrovně", menu_title(page), "Song Select")
+    page.get_by_role("button", name="Very easy", exact=True).click()
+    c.eq(f"[{vp}] úroveň Very easy", menu_title(page), "Song Select")
+    c.eq(f"[{vp}] počet herních skladeb", page.locator(".song-entry").count(), 10)
+    page.get_by_role("button", name="Game songs", exact=True).click()
+    c.eq(f"[{vp}] herní skladby", menu_title(page), "Song Select")
+    c.true(f"[{vp}] bez horizontalniho preteceni",
+           page.evaluate("""() =>
+               document.documentElement.scrollWidth <= window.innerWidth + 1
+           """))
+
+    if vp == "desktop":
+        c.true(f"[{vp}] bez vertikalniho preteceni stranky",
+               page.evaluate("""() =>
+                   document.documentElement.scrollHeight <= window.innerHeight + 1
+               """))
+
+    c.true(f"[{vp}] tlacitko Play dostupne",
+           page.locator(".song-play").is_visible())
+
+    selected = page.locator(".song-entry").first.inner_text()
+    page.locator(".song-entry").first.click()
+    page.locator(".song-play").click()
     page.wait_for_timeout(1200)
     c.true(f"[{vp}] skladba běží (menu skryté)", menu_hidden(page))
     c.true(f"[{vp}] tlačítko Stop aktivní", stop_enabled(page))
@@ -135,15 +151,34 @@ def scenario_navigation_and_game(pg, c, vp):
     page.wait_for_timeout(200)
     c.eq(f"[{vp}] výsledek po Stop", menu_title(page), "Score 0")
 
+    page.get_by_role("button", name="Back", exact=True).click()
+    page.locator(".song-entry").first.wait_for()
+
+    c.eq(f"[{vp}] návrat do katalogu",
+         menu_title(page), "Song Select")
+
+    c.eq(f"[{vp}] zachovaný výběr",
+         page.locator('.song-entry[aria-pressed="true"]').inner_text(),
+         selected)
+
+    search = page.locator(".song-search")
+    search.fill("nonexistent-test-song")
+    c.eq(f"[{vp}] filtrování skladeb",
+         page.locator(".song-entry").count(), 0)
+
+    search.fill("")
+    c.eq(f"[{vp}] obnovení seznamu",
+         page.locator(".song-entry").count(), 10)
+
 
 def scenario_own_song(pg, c, vp):
     page = pg.page
     page.goto(BASE)
     page.wait_for_timeout(500)
-    page.click("button:text-is('Play')")
-    page.click("button:text-is('Create your own')")
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Create your own", exact=True).click()
     c.eq(f"[{vp}] Create your own", menu_title(page), "Create your own")
-    page.click("button:text-is('Record')")
+    page.get_by_role("button", name="Record", exact=True).click()
     page.wait_for_timeout(300)
     c.eq(f"[{vp}] Stop během nahrávání", page.inner_text("#stop"), "Stop recording")
     for k in ["KeyA", "KeyS", "KeyF", "KeyG"]:
@@ -153,19 +188,19 @@ def scenario_own_song(pg, c, vp):
     page.wait_for_timeout(200)
     c.eq(f"[{vp}] návrat po nahrání", menu_title(page), "Create your own")
     c.eq(f"[{vp}] počet částí", page.inner_text("#menu p:has-text('Parts recorded')"), "Parts recorded: 1")
-    page.click("button:text-is('Finish')")
+    page.get_by_role("button", name="Finish", exact=True).click()
     page.wait_for_timeout(150)
     c.eq(f"[{vp}] editor", menu_title(page), "Your song")
-    page.click("button:text-is('Delay: off')")
+    page.get_by_role("button", name="Delay: off", exact=True).click()
     page.wait_for_timeout(100)
     c.eq(f"[{vp}] přepnutí pedálu", page.locator("#menu button:has-text('Delay')").first.inner_text(), "Delay: on")
-    page.click("button:text-is('Listen')")
+    page.get_by_role("button", name="Listen", exact=True).click()
     page.wait_for_timeout(400)
     c.eq(f"[{vp}] poslech", menu_title(page), "Playing…")
-    page.click("#menu button:text-is('Stop')")
+    page.get_by_role("button", name="Stop", exact=True).click()
     page.wait_for_timeout(150)
     c.eq(f"[{vp}] zpět do editoru", menu_title(page), "Your song")
-    page.click("button:text-is('Play as a game')")
+    page.get_by_role("button", name="Play as a game", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] hra běží jako vlastní skladba", stop_enabled(page) and menu_hidden(page))
     page.click("#stop")
@@ -177,16 +212,16 @@ def scenario_upload(pg, c, vp):
     page = pg.page
     page.goto(BASE)
     page.wait_for_timeout(500)
-    page.click("button:text-is('Play')")
-    page.click("button:text-is('Your own song')")
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Your own song", exact=True).click()
     with page.expect_file_chooser() as fc:
-        page.click("button:text-is('Choose file')")
+        page.get_by_role("button", name="Choose file", exact=True).click()
     fc.value.set_files(files=[{"name": "beat.wav", "mimeType": "audio/wav", "buffer": WAV}])
     page.wait_for_timeout(2500)
     c.eq(f"[{vp}] načtení souboru", menu_title(page), "Your own song")
     c.eq(f"[{vp}] volby po načtení", page.locator("#menu button").all_inner_texts(),
          ["With vocals", "Instrumental only", "Guitar only", "Separate guitar track", "Choose another file", "Back"])
-    page.click("#menu button:text-is('With vocals')")
+    page.get_by_role("button", name="With vocals", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] přehrávání nahrávky", menu_hidden(page) and stop_enabled(page))
     page.click("#stop")
@@ -197,10 +232,10 @@ def scenario_upload(pg, c, vp):
 def open_songs_list(page):
     page.goto(BASE)
     page.wait_for_timeout(500)
-    page.click("button:text-is('Play')")
-    page.click("button:text-is('Levels')")
-    page.click("button:text-is('Easy')")
-    page.click("button:text-is('Songs')")
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    page.get_by_role("button", name="Easy", exact=True).click()
+    page.get_by_role("button", name="Library", exact=True).click()
     page.wait_for_timeout(700)
 
 
@@ -208,16 +243,16 @@ def scenario_bundled_songs(pg, c, vp):
     page = pg.page
     c.eq(f"[{vp}] při startu se nenačetl žádný mp3", pg.mp3_requests(), [])
     open_songs_list(page)
-    c.eq(f"[{vp}] nadpis seznamu úrovně", menu_title(page), "Songs – Easy")
-    c.eq(f"[{vp}] položky seznamu (chybné položky vynechány)",
-         page.locator("#menu button").all_inner_texts(), [SYNTH_LABEL, BROKEN_LABEL, "Back"])
+    c.eq(f"[{vp}] nadpis seznamu úrovně", menu_title(page), "Song Select")
+    c.eq(f"[{vp}] počet platných položek", page.locator(".song-entry").count(), 2)
     c.true(f"[{vp}] upozornění na přeskočenou položku", "1 song(s) skipped" in page.inner_text("#menu"))
     c.eq(f"[{vp}] v seznamu se ještě nenačetlo žádné audio", pg.mp3_requests(), [])
-    page.click(f"button:text-is('{SYNTH_LABEL}')")
+    page.locator(".song-entry").filter(has_text="Synthetic Click 120").click()
+    page.locator(".song-play").click()
     page.wait_for_timeout(1500)
     c.eq(f"[{vp}] volby skladby", menu_title(page), SYNTH_LABEL)
     c.eq(f"[{vp}] načten jen vybraný mp3", len(pg.mp3_requests()), 1)
-    page.click("#menu button:text-is('With vocals')")
+    page.get_by_role("button", name="With vocals", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] bundlovaná skladba běží", menu_hidden(page) and stop_enabled(page))
     page.click("#stop")
@@ -228,7 +263,8 @@ def scenario_bundled_songs(pg, c, vp):
 def scenario_bundled_broken(pg, c, vp):
     page = pg.page
     open_songs_list(page)
-    page.click(f"button:text-is('{BROKEN_LABEL}')")
+    page.locator(".song-entry").filter(has_text="Missing audio test").click()
+    page.locator(".song-play").click()
     page.wait_for_timeout(1200)
     c.eq(f"[{vp}] chybějící audio: chybová obrazovka", menu_title(page), "Something went wrong")
     c.true(f"[{vp}] chybová zpráva uvádí chybějící soubor", "audio file is missing" in page.inner_text("#menu"))
@@ -242,14 +278,14 @@ def scenario_songs_navigation_race(pg, c, vp):
 
     page.route("**/songs/index.json", lambda route: pending.append(route))
     page.goto(BASE)
-    page.click("button:text-is('Play')")
-    page.click("button:text-is('Levels')")
-    page.click("button:text-is('Easy')")
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    page.get_by_role("button", name="Easy", exact=True).click()
 
-    previous_title = menu_title(page)
+    previous_title = "How to play"
 
     with page.expect_request("**/songs/index.json"):
-        page.click("button:text-is('Songs')")
+        page.get_by_role("button", name="Library", exact=True).click()
 
     page.wait_for_timeout(200)
     assert len(pending) == 1, "Catalog request was not intercepted"
@@ -257,7 +293,7 @@ def scenario_songs_navigation_race(pg, c, vp):
     c.true(f"[{vp}] catalog is loading",
            "Loading" in page.inner_text("#menu"))
 
-    page.click("button:text-is('Back')")
+    page.get_by_role("button", name="Back", exact=True).click()
     c.eq(f"[{vp}] Back during loading",
          menu_title(page), previous_title)
 

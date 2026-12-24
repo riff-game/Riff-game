@@ -1,0 +1,996 @@
+{
+    "metal":  [
+                  {
+                      "license":  "CC0",
+                      "title":  "Ascetic Holding a Skull",
+                      "source":  "https://www.clevelandart.org/art/1980.25",
+                      "id":  150036,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1980.25/1980.25_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Skull Vessel",
+                      "source":  "https://www.clevelandart.org/art/1996.292",
+                      "id":  159529,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1996.292/1996.292_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Coat of Arms with a Skull",
+                      "source":  "https://www.clevelandart.org/art/1953.9",
+                      "id":  131200,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1953.9/1953.9_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "The merchant has the hateful skull ground and put into a box, from a Tuti-nama (Tales of a Parrot): Twenty-third Night",
+                      "source":  "https://www.clevelandart.org/art/1962.279.161.a",
+                      "id":  137492,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1962.279.161.a/1962.279.161.a_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "It Is a Skull Wreathed with Roses. It Dominates a Woman\u0027s Torso of Pearly Whiteness",
+                      "source":  "https://www.clevelandart.org/art/1927.477.7",
+                      "id":  109203,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1927.477.7/1927.477.7_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "\"Secrete\" or Skull Cap (Hat Lining)",
+                      "source":  "https://www.clevelandart.org/art/1916.1895",
+                      "id":  96184,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1916.1895/1916.1895_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Portrait of a Young Man with a Skull",
+                      "source":  "https://www.clevelandart.org/art/1941.297",
+                      "id":  120480,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1941.297/1941.297_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Memento Mori, \"To This Favour\"",
+                      "source":  "https://www.clevelandart.org/art/1965.235",
+                      "id":  141641,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1965.235/1965.235_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Goddess Siddhalakshmi",
+                      "source":  "https://www.clevelandart.org/art/1982.47",
+                      "id":  150998,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1982.47/1982.47_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Saint Jerome",
+                      "source":  "https://www.clevelandart.org/art/1961.219",
+                      "id":  136680,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1961.219/1961.219_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Goddess Vajravarahi",
+                      "source":  "https://www.clevelandart.org/art/1964.103",
+                      "id":  140094,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1964.103/1964.103_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "The merchant’s daughter gives birth to a son as a result of eating out of the box. The clever child recognizes the false gems from true, from a Tuti-nama (Tales of a Parrot): Twenty-third Night",
+                      "source":  "https://www.clevelandart.org/art/1962.279.161.b",
+                      "id":  137493,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1962.279.161.b/1962.279.161.b_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "A Guardian of Shiva",
+                      "source":  "https://www.clevelandart.org/art/1964.369",
+                      "id":  140437,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1964.369/1964.369_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Saint Mary Magdalen",
+                      "source":  "https://www.clevelandart.org/art/1988.108",
+                      "id":  153927,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1988.108/1988.108_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Portrait Bust of a Girl",
+                      "source":  "https://www.clevelandart.org/art/1951.288",
+                      "id":  128299,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1951.288/1951.288_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "The Knickknack Peddler",
+                      "source":  "https://www.clevelandart.org/art/1963.582",
+                      "id":  139824,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1963.582/1963.582_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Leaf from a Missal: The Crucifixion (recto) and Text (verso)",
+                      "source":  "https://www.clevelandart.org/art/1949.204",
+                      "id":  126810,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1949.204/1949.204_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Monk bearing offerings",
+                      "source":  "https://www.clevelandart.org/art/1967.41",
+                      "id":  143468,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1967.41/1967.41_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Youth (from Chateau de Chaumont set)",
+                      "source":  "https://www.clevelandart.org/art/1960.176.2",
+                      "id":  136290,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1960.176.2/1960.176.2_web.jpg"
+                  },
+                  {
+                      "license":  "CC0",
+                      "title":  "Saint Jerome in Penitence",
+                      "source":  "https://www.clevelandart.org/art/1949.33",
+                      "id":  126989,
+                      "image":  "https://openaccess-cdn.clevelandart.org/1949.33/1949.33_web.jpg"
+                  }
+              ],
+    "rock":  [
+                 {
+                     "license":  "CC0",
+                     "title":  "Early Morning After a Storm at Sea",
+                     "source":  "https://www.clevelandart.org/art/1924.195",
+                     "id":  106088,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1924.195/1924.195_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Storm in the Mountains",
+                     "source":  "https://www.clevelandart.org/art/1969.52",
+                     "id":  144732,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1969.52/1969.52_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "A Rishi Stirring Up a Storm",
+                     "source":  "https://www.clevelandart.org/art/1939.267",
+                     "id":  118157,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1939.267/1939.267_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Dido and Aeneas seek shelter from a storm",
+                     "source":  "https://www.clevelandart.org/art/1915.79.5",
+                     "id":  95190,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1915.79.5/1915.79.5_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "View of Schroon Mountain, Essex County, New York, After a Storm",
+                     "source":  "https://www.clevelandart.org/art/1917.1335",
+                     "id":  93014,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1917.1335/1917.1335_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The Storm",
+                     "source":  "https://www.clevelandart.org/art/1924.47",
+                     "id":  106404,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1924.47/1924.47_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "A Storm Behind the Isle of Wight",
+                     "source":  "https://www.clevelandart.org/art/1948.461",
+                     "id":  126243,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1948.461/1948.461_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Storm Clouds",
+                     "source":  "https://www.clevelandart.org/art/1935.217",
+                     "id":  115050,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1935.217/1935.217_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The Storm",
+                     "source":  "https://www.clevelandart.org/art/2026.34",
+                     "id":  710192,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2026.34/2026.34_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Norwegian Seacoast During a Storm",
+                     "source":  "https://www.clevelandart.org/art/2022.249",
+                     "id":  523533,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2022.249/2022.249_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Radha and Krishna meet in the forest during a storm",
+                     "source":  "https://www.clevelandart.org/art/2013.352",
+                     "id":  170893,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2013.352/2013.352_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Fir Trees and Storm Clouds",
+                     "source":  "https://www.clevelandart.org/art/1982.37",
+                     "id":  150968,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1982.37/1982.37_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Krishna and Satyabhama Storm the Citadel of Naraka, folio 97 from a Bhagavata Purana",
+                     "source":  "https://www.clevelandart.org/art/2022.45",
+                     "id":  455813,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2022.45/2022.45_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The Clove – A Storm Scene in the Catskill Mountains",
+                     "source":  "https://www.clevelandart.org/art/1946.494",
+                     "id":  125058,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1946.494/1946.494_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Approaching Storm from the Alban Hills",
+                     "source":  "https://www.clevelandart.org/art/1927.396",
+                     "id":  109249,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1927.396/1927.396_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Reliquary of the True Cross",
+                     "source":  "https://www.clevelandart.org/art/1952.89",
+                     "id":  130314,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1952.89/1952.89_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Five Pound Piece: Victoria (obverse); St. George and the Dragon (reverse)",
+                     "source":  "https://www.clevelandart.org/art/1969.220",
+                     "id":  144559,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1969.220/1969.220_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Storm at Sea",
+                     "source":  "https://www.clevelandart.org/art/1924.848.10",
+                     "id":  106831,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1924.848.10/1924.848.10_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The Valley of the Tyne, My Native Country near Henshaw",
+                     "source":  "https://www.clevelandart.org/art/1997.138",
+                     "id":  159770,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1997.138/1997.138_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Snow Storm in Vermont",
+                     "source":  "https://www.clevelandart.org/art/1934.124",
+                     "id":  114493,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1934.124/1934.124_web.jpg"
+                 }
+             ],
+    "electronic":  [
+                       {
+                           "license":  "CC0",
+                           "title":  "Vessel with Abstract Heads",
+                           "source":  "https://www.clevelandart.org/art/1946.279",
+                           "id":  124800,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1946.279/1946.279_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Fragment of a Band with Abstract Pattern",
+                           "source":  "https://www.clevelandart.org/art/1920.1101",
+                           "id":  100713,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1920.1101/1920.1101_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Fragment of a Border with Abstract Pattern",
+                           "source":  "https://www.clevelandart.org/art/1920.1123",
+                           "id":  100737,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1920.1123/1920.1123_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Fragment of a Band with Abstract Pattern",
+                           "source":  "https://www.clevelandart.org/art/1920.1127",
+                           "id":  100741,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1920.1127/1920.1127_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Cover with Border of Abstract Floral Motifs",
+                           "source":  "https://www.clevelandart.org/art/1921.84",
+                           "id":  103790,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1921.84/1921.84_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Fragment of a Band with Abstract Pattern",
+                           "source":  "https://www.clevelandart.org/art/1919.783",
+                           "id":  100289,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1919.783/1919.783_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Bird-shaped Urn",
+                           "source":  "https://www.clevelandart.org/art/2007.276",
+                           "id":  165426,
+                           "image":  "https://openaccess-cdn.clevelandart.org/2007.276/2007.276_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Composition with Red, Yellow, and Blue",
+                           "source":  "https://www.clevelandart.org/art/1967.215",
+                           "id":  143278,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1967.215/1967.215_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Estérel Village",
+                           "source":  "https://www.clevelandart.org/art/1966.177",
+                           "id":  142356,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1966.177/1966.177_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Abstract Figure Pendant",
+                           "source":  "https://www.clevelandart.org/art/1980.209",
+                           "id":  149986,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1980.209/1980.209_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Fang Xuanling Pedestal",
+                           "source":  "https://www.clevelandart.org/art/1915.334.2",
+                           "id":  94677,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1915.334.2/1915.334.2_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "The Abstract Twins",
+                           "source":  "https://www.clevelandart.org/art/1928.100",
+                           "id":  109441,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1928.100/1928.100_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Nine Songs",
+                           "source":  "https://www.clevelandart.org/art/1959.138",
+                           "id":  135595,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1959.138/1959.138_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Silver Wine Jug, Ham, and Fruit",
+                           "source":  "https://www.clevelandart.org/art/1960.80",
+                           "id":  136509,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1960.80/1960.80_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Morning Glory with Black",
+                           "source":  "https://www.clevelandart.org/art/1958.42",
+                           "id":  135420,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1958.42/1958.42_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Clog-shaped Teabowl",
+                           "source":  "https://www.clevelandart.org/art/2020.214",
+                           "id":  388784,
+                           "image":  "https://openaccess-cdn.clevelandart.org/2020.214/2020.214_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Procession or Pardon at Perros-Guirec",
+                           "source":  "https://www.clevelandart.org/art/2020.108",
+                           "id":  75763,
+                           "image":  "https://openaccess-cdn.clevelandart.org/2020.108/2020.108_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Mt. Qingbian",
+                           "source":  "https://www.clevelandart.org/art/1980.10",
+                           "id":  149791,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1980.10/1980.10_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Mirror Back with Great Goddess",
+                           "source":  "https://www.clevelandart.org/art/1989.65",
+                           "id":  155049,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1989.65/1989.65_web.jpg"
+                       },
+                       {
+                           "license":  "CC0",
+                           "title":  "Jar",
+                           "source":  "https://www.clevelandart.org/art/1986.14",
+                           "id":  153142,
+                           "image":  "https://openaccess-cdn.clevelandart.org/1986.14/1986.14_web.jpg"
+                       }
+                   ],
+    "hip-hop":  [
+                    {
+                        "license":  "CC0",
+                        "title":  "Church Street El",
+                        "source":  "https://www.clevelandart.org/art/1977.43",
+                        "id":  149112,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1977.43/1977.43_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Beggars and Street Characters",
+                        "source":  "https://www.clevelandart.org/art/1964.94",
+                        "id":  141484,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1964.94/1964.94_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Street Corner",
+                        "source":  "https://www.clevelandart.org/art/1948.156.3",
+                        "id":  125924,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1948.156.3/1948.156.3_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Street Scene from Above",
+                        "source":  "https://www.clevelandart.org/art/1948.156.5",
+                        "id":  125926,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1948.156.5/1948.156.5_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Street at Evening in the Rain",
+                        "source":  "https://www.clevelandart.org/art/1948.156.11",
+                        "id":  125920,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1948.156.11/1948.156.11_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Streets and Shops in the Tartar city of Pekin",
+                        "source":  "https://www.clevelandart.org/art/2026.60",
+                        "id":  711645,
+                        "image":  "https://openaccess-cdn.clevelandart.org/2026.60/2026.60_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Street Corner Seen from Above",
+                        "source":  "https://www.clevelandart.org/art/1948.156.13",
+                        "id":  125922,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1948.156.13/1948.156.13_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Calcutta. Old Court House Street",
+                        "source":  "https://www.clevelandart.org/art/2024.5.48",
+                        "id":  668296,
+                        "image":  "https://openaccess-cdn.clevelandart.org/2024.5.48/2024.5.48_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Rue de la Ferronnerie",
+                        "source":  "https://www.clevelandart.org/art/1984.24",
+                        "id":  151948,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1984.24/1984.24_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "The Avenue",
+                        "source":  "https://www.clevelandart.org/art/1951.65.3",
+                        "id":  129168,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1951.65.3/1951.65.3_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "The Costermonger",
+                        "source":  "https://www.clevelandart.org/art/1948.156.8",
+                        "id":  125929,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1948.156.8/1948.156.8_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Opéra (Rostral Column)",
+                        "source":  "https://www.clevelandart.org/art/2006.6",
+                        "id":  164966,
+                        "image":  "https://openaccess-cdn.clevelandart.org/2006.6/2006.6_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Egypt and Nubia, Volume II: Pyramids of Geezeh",
+                        "source":  "https://www.clevelandart.org/art/2012.155",
+                        "id":  169914,
+                        "image":  "https://openaccess-cdn.clevelandart.org/2012.155/2012.155_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Sketchbook, page 03:  \" S.R. Gifford 15 10th Street New York\" ",
+                        "source":  "https://www.clevelandart.org/art/1971.116.c",
+                        "id":  145668,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1971.116.c/1971.116.c_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "London Nomades",
+                        "source":  "https://www.clevelandart.org/art/2019.48",
+                        "id":  325419,
+                        "image":  "https://openaccess-cdn.clevelandart.org/2019.48/2019.48_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Rue Damiette, Rouen",
+                        "source":  "https://www.clevelandart.org/art/1968.357",
+                        "id":  143983,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1968.357/1968.357_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Paris Gate",
+                        "source":  "https://www.clevelandart.org/art/1924.615",
+                        "id":  106564,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1924.615/1924.615_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "The Lantern Night Excursion of Zhong Kui",
+                        "source":  "https://www.clevelandart.org/art/1961.206",
+                        "id":  136668,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1961.206/1961.206_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Rue Saint-Lazare, Paris",
+                        "source":  "https://www.clevelandart.org/art/1987.80",
+                        "id":  153786,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1987.80/1987.80_web.jpg"
+                    },
+                    {
+                        "license":  "CC0",
+                        "title":  "Black-Figure Kotyle (Drinking Cup): Animal Friezes",
+                        "source":  "https://www.clevelandart.org/art/1924.873",
+                        "id":  106856,
+                        "image":  "https://openaccess-cdn.clevelandart.org/1924.873/1924.873_web.jpg"
+                    }
+                ],
+    "pop":  [
+                {
+                    "license":  "CC0",
+                    "title":  "Sunset Glow over a Fishing Village, from Eight Views of Xiao-Xiang",
+                    "source":  "https://www.clevelandart.org/art/2015.590",
+                    "id":  86110,
+                    "image":  "https://openaccess-cdn.clevelandart.org/2015.590/2015.590_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Dawn and Sunset",
+                    "source":  "https://www.clevelandart.org/art/1998.105",
+                    "id":  160165,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1998.105/1998.105_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Sunny Autumn Day",
+                    "source":  "https://www.clevelandart.org/art/1956.578",
+                    "id":  134072,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1956.578/1956.578_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Dawn and Sunset",
+                    "source":  "https://www.clevelandart.org/art/1998.107",
+                    "id":  160179,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1998.107/1998.107_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Twilight in the Wilderness",
+                    "source":  "https://www.clevelandart.org/art/1965.233",
+                    "id":  141639,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1965.233/1965.233_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "View of Florence",
+                    "source":  "https://www.clevelandart.org/art/1961.39",
+                    "id":  136911,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1961.39/1961.39_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Mme L . . . (Laure Borreau)",
+                    "source":  "https://www.clevelandart.org/art/1962.2",
+                    "id":  137259,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1962.2/1962.2_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Meguro Drum Bridge and Sunset Hill, from One Hundred Views of Famous Places in Edo",
+                    "source":  "https://www.clevelandart.org/art/1924.971",
+                    "id":  106968,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1924.971/1924.971_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Sunset Over the Hill",
+                    "source":  "https://www.clevelandart.org/art/1969.276",
+                    "id":  144648,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1969.276/1969.276_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Landscape with Gentle Peaks",
+                    "source":  "https://www.clevelandart.org/art/1978.7",
+                    "id":  149417,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1978.7/1978.7_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Lonely Temple in Autumn Mountains",
+                    "source":  "https://www.clevelandart.org/art/1976.151",
+                    "id":  148698,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1976.151/1976.151_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Sunset on the River Oise",
+                    "source":  "https://www.clevelandart.org/art/1964.289",
+                    "id":  140338,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1964.289/1964.289_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Sunset at Ryōgoku Bridge",
+                    "source":  "https://www.clevelandart.org/art/1949.134",
+                    "id":  126701,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1949.134/1949.134_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "A Sunset in Ireland",
+                    "source":  "https://www.clevelandart.org/art/1921.148",
+                    "id":  102845,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1921.148/1921.148_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "A Winter Sky",
+                    "source":  "https://www.clevelandart.org/art/1927.388",
+                    "id":  109239,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1927.388/1927.388_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "The Golden Hour",
+                    "source":  "https://www.clevelandart.org/art/2009.3",
+                    "id":  167560,
+                    "image":  "https://openaccess-cdn.clevelandart.org/2009.3/2009.3_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Beach Scene at Sunset",
+                    "source":  "https://www.clevelandart.org/art/2011.134",
+                    "id":  169228,
+                    "image":  "https://openaccess-cdn.clevelandart.org/2011.134/2011.134_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Flüelen, from the Lake of Lucerne",
+                    "source":  "https://www.clevelandart.org/art/1954.129",
+                    "id":  131338,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1954.129/1954.129_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Landscape: Sunset, after Corot",
+                    "source":  "https://www.clevelandart.org/art/1920.659",
+                    "id":  101998,
+                    "image":  "https://openaccess-cdn.clevelandart.org/1920.659/1920.659_web.jpg"
+                },
+                {
+                    "license":  "CC0",
+                    "title":  "Evening Mood-Lidingö",
+                    "source":  "https://www.clevelandart.org/art/2005.4",
+                    "id":  164314,
+                    "image":  "https://openaccess-cdn.clevelandart.org/2005.4/2005.4_web.jpg"
+                }
+            ],
+    "jazz":  [
+                 {
+                     "license":  "CC0",
+                     "title":  "Church Bells Ringing, Rainy Winter Night",
+                     "source":  "https://www.clevelandart.org/art/1949.544",
+                     "id":  127227,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1949.544/1949.544_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The Lantern Night Excursion of Zhong Kui",
+                     "source":  "https://www.clevelandart.org/art/1961.206",
+                     "id":  136668,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1961.206/1961.206_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The two couples reach a foreign city where they make their home, from a Tuti-nama (Tales of a Parrot): Thirty-third Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.222.b",
+                     "id":  137621,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.222.b/1962.279.222.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Mushroom Night Lamp",
+                     "source":  "https://www.clevelandart.org/art/2018.288",
+                     "id":  93174,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2018.288/2018.288_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The parrot addresses Khujasta at the beginning of the thirty-sixth night, from a Tuti-nama (Tales of a Parrot)",
+                     "source":  "https://www.clevelandart.org/art/1962.279.237.a",
+                     "id":  137650,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.237.a/1962.279.237.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The parrot addresses Khujasta at the beginning of the fortieth night, from a Tuti-nama (Tales of a Parrot)",
+                     "source":  "https://www.clevelandart.org/art/1962.279.258.a",
+                     "id":  137692,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.258.a/1962.279.258.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "In the Subway",
+                     "source":  "https://www.clevelandart.org/art/1937.502",
+                     "id":  116949,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1937.502/1937.502_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Khujasta kills the pet mynah who advises her not to be unfaithful to Maymun, her husband, from a Tuti-nama (Tales of the Parrot): First Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.8.a",
+                     "id":  137970,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.8.a/1962.279.8.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The two couples reach a foreign city where they make their home, from a Tuti-nama (Tales of a Parrot): Thirty-third Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.222.a",
+                     "id":  137620,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.222.a/1962.279.222.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The false Mansur punished before the judge and expelled from the city, from a Tuti-nama (Tales of a Parrot): Seventeenth Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.129.b",
+                     "id":  137423,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.129.b/1962.279.129.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Mahrusa’s marriage to the prefect of the city, from a Tuti-nama (Tales of a Parrot): Thirty-sixth Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.240.b",
+                     "id":  137657,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.240.b/1962.279.240.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The goldsmith and the carpenter inform the king of a dream in which the golden images plan to desert the city for lack of worshippers, from a Tuti-nama (Tales of a Parrot): Third Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.20.a",
+                     "id":  137574,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.20.a/1962.279.20.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Mahrusa kills herself at the tomb of the king of Zabul, and her husband does likewise, from a Tuti-nama (Tales of a Parrot): Thirty-sixth Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.242.a",
+                     "id":  137660,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.242.a/1962.279.242.a_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The merchant of Tirmiz takes the wise parrot and myna to ‘Ubaid, from a Tuti-nama (Tales of a Parrot): Forty-second Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.269.b",
+                     "id":  137715,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.269.b/1962.279.269.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Fire-Works on the Night of the Fourth of July",
+                     "source":  "https://www.clevelandart.org/art/1942.1286",
+                     "id":  121432,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1942.1286/1942.1286_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The four destitute friends go to a wise man who gives each one of them a magic shell to be placed on top of the turban, from a Tuti-nama (Tales of a Parrot): Forty-seventh Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.301.b",
+                     "id":  137787,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.301.b/1962.279.301.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Quais de Seine en nocturne",
+                     "source":  "https://www.clevelandart.org/art/2022.95",
+                     "id":  518325,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2022.95/2022.95_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "The daughter of the merchant of Mazanderan asks the gardener for the rose, from a Tuti-nama (Tales of a Parrot): Twelfth Night",
+                     "source":  "https://www.clevelandart.org/art/1962.279.98.b",
+                     "id":  138011,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1962.279.98.b/1962.279.98.b_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Column Base",
+                     "source":  "https://www.clevelandart.org/art/2021.5",
+                     "id":  423613,
+                     "image":  "https://openaccess-cdn.clevelandart.org/2021.5/2021.5_web.jpg"
+                 },
+                 {
+                     "license":  "CC0",
+                     "title":  "Saying Farewell at Xunyang (Song of the Pipa)",
+                     "source":  "https://www.clevelandart.org/art/1954.581",
+                     "id":  132014,
+                     "image":  "https://openaccess-cdn.clevelandart.org/1954.581/1954.581_web.jpg"
+                 }
+             ],
+    "classical":  [
+                      {
+                          "license":  "CC0",
+                          "title":  "Virgin and Child in a Landscape",
+                          "source":  "https://www.clevelandart.org/art/1972.47",
+                          "id":  147016,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1972.47/1972.47_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Rocky, Wooded Landscape with a Dell and Weir",
+                          "source":  "https://www.clevelandart.org/art/1984.59",
+                          "id":  152006,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1984.59/1984.59_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Prater Landscape",
+                          "source":  "https://www.clevelandart.org/art/1983.155",
+                          "id":  151298,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1983.155/1983.155_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Vale of Kashmir",
+                          "source":  "https://www.clevelandart.org/art/2014.12",
+                          "id":  171296,
+                          "image":  "https://openaccess-cdn.clevelandart.org/2014.12/2014.12_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Saint Jerome in a Landscape",
+                          "source":  "https://www.clevelandart.org/art/1929.557",
+                          "id":  111066,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1929.557/1929.557_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape",
+                          "source":  "https://www.clevelandart.org/art/1963.262",
+                          "id":  139454,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1963.262/1963.262_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape with Large Trees",
+                          "source":  "https://www.clevelandart.org/art/1976.18",
+                          "id":  148739,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1976.18/1976.18_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape with Fishermen",
+                          "source":  "https://www.clevelandart.org/art/2015.516",
+                          "id":  79932,
+                          "image":  "https://openaccess-cdn.clevelandart.org/2015.516/2015.516_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape with a Windmill\r\n",
+                          "source":  "https://www.clevelandart.org/art/1967.19",
+                          "id":  143234,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1967.19/1967.19_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Shepherds in a Landscape",
+                          "source":  "https://www.clevelandart.org/art/1948.12",
+                          "id":  125873,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1948.12/1948.12_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Low Waterfall in a Wooded Landscape with a Dead Beech Tree",
+                          "source":  "https://www.clevelandart.org/art/1967.63",
+                          "id":  143602,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1967.63/1967.63_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Breton Landscape",
+                          "source":  "https://www.clevelandart.org/art/2020.117",
+                          "id":  83635,
+                          "image":  "https://openaccess-cdn.clevelandart.org/2020.117/2020.117_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape with Peasants Dancing",
+                          "source":  "https://www.clevelandart.org/art/1996.271",
+                          "id":  159501,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1996.271/1996.271_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Saint John the Baptist in a Landscape",
+                          "source":  "https://www.clevelandart.org/art/1979.80",
+                          "id":  149768,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1979.80/1979.80_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Venus Reclining in a Landscape",
+                          "source":  "https://www.clevelandart.org/art/1931.205",
+                          "id":  112586,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1931.205/1931.205_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Classical Landscape",
+                          "source":  "https://www.clevelandart.org/art/1980.91",
+                          "id":  150176,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1980.91/1980.91_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Twilight in the Wilderness",
+                          "source":  "https://www.clevelandart.org/art/1965.233",
+                          "id":  141639,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1965.233/1965.233_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Italian Landscape",
+                          "source":  "https://www.clevelandart.org/art/1997.137",
+                          "id":  159769,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1997.137/1997.137_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Landscape with Saint John the Baptist",
+                          "source":  "https://www.clevelandart.org/art/1967.20",
+                          "id":  143261,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1967.20/1967.20_web.jpg"
+                      },
+                      {
+                          "license":  "CC0",
+                          "title":  "Spring Landscape",
+                          "source":  "https://www.clevelandart.org/art/1966.367",
+                          "id":  142642,
+                          "image":  "https://openaccess-cdn.clevelandart.org/1966.367/1966.367_web.jpg"
+                      }
+                  ]
+}
