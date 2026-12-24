@@ -1,4 +1,4 @@
-﻿import { providers } from './providers/registry.js';
+import { providers } from './providers/registry.js';
 
 function archiveFileKey(track) {
   if (track.provider !== 'archive') return null;
@@ -74,7 +74,7 @@ async function runProvider(provider, options) {
 export async function searchOnline({
   query = '',
   limit = 30,
-  sources = ['jamendo', 'archive', 'openverse'],
+  sources = ['jamendo', 'archive', 'openverse', 'hinamizawa'],
   signal
 } = {}) {
   const selected = providers.filter(provider =>

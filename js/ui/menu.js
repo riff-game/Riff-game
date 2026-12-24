@@ -1,4 +1,4 @@
-﻿import { $ } from '../utils/dom.js';
+import { $ } from '../utils/dom.js';
 
 import { icon } from './icons.js';
 
@@ -10,24 +10,19 @@ export function show(title, items, back, options = {}) {
 
   const heading = document.createElement('h1');
   heading.textContent = title;
-  m.append(heading);
+  const logo = document.createElement('div');
+  logo.className = 'riff-logo';
+  logo.innerHTML = `
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path fill="currentColor"
+        d="M48 5H70L55 39H78L35 95L45 54H22Z"/>
+    </svg>
+    <strong>RIFF</strong>`;
+
+  m.append(logo, heading);
 
   const shell = document.createElement('div');
   shell.className = 'screen-shell';
-
-  if (['home', 'modes'].includes(options.screen)) {
-    const logo = document.createElement('div');
-    logo.className = 'riff-logo';
-    logo.setAttribute('aria-hidden', 'true');
-    logo.innerHTML = `
-      <svg viewBox="0 0 100 100">
-        <path d="M48 9 23 55h25l-8 36 39-55H54L65 9Z"
-          fill="currentColor"/>
-      </svg>
-      <strong>RIFF</strong>
-    `;
-    shell.append(logo);
-  }
 
   const content = document.createElement('div');
   content.className = 'screen-content';

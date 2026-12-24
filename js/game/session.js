@@ -1,4 +1,4 @@
-﻿// Životní cyklus přehrávání: příprava zvuku, start, zastavení, zásah mimo notu
+// Životní cyklus přehrávání: příprava zvuku, start, zastavení, zásah mimo notu
 import { state } from '../core/state.js';
 import { $ } from '../utils/dom.js';
 import { DEFAULT_FX, START_DELAY } from '../config.js';

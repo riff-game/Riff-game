@@ -1,8 +1,14 @@
-﻿import { searchJamendo } from './jamendo.js';
+import { searchHinamizawa } from './hinamizawa.js';
+import { searchJamendo } from './jamendo.js';
 import { searchArchive } from './archive.js';
 import { searchOpenverse } from './openverse.js';
 
 export const providers = [
+  {
+    id: 'hinamizawa',
+    name: 'Hinamizawa',
+    search: searchHinamizawa
+  },
   {
     id: 'jamendo',
     name: 'Jamendo',

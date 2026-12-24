@@ -1,4 +1,5 @@
-﻿import { getApprovedCover } from '../../songs/approvedCovers.js';
+import { loadCoverCatalog, getGenreCover } from '../../songs/genreCovers.js';
+import { getApprovedCover } from '../../songs/approvedCovers.js';
 import { icon } from '../icons.js';
 import { isApprovedTrack } from '../../songs/approvedTracks.js';
 import { searchOnline } from '../../songs/search.js';
@@ -110,7 +111,8 @@ export async function songsScreen(l = 0, source = activeSource) {
     ['', 'All sources'],
     ['jamendo', 'Jamendo'],
     ['archive', 'Internet Archive'],
-    ['openverse', 'Openverse']
+    ['openverse', 'Openverse'],
+    ['hinamizawa', 'Hinamizawa']
   ], memory.provider ?? '');
 
   const sorting = filterSelect('Sort by', [
@@ -121,7 +123,19 @@ export async function songsScreen(l = 0, source = activeSource) {
     ['longest', 'Longest']
   ], memory.sorting ?? 'relevance');
 
-  sources.append(genre, provider, sorting);
+  const availability = filterSelect('Availability', [
+    ['playable', 'Playable only'],
+    ['all', 'All tracks']
+  ], memory.availability ?? 'all');
+
+  sources.append(genre, provider, sorting, availability);
+
+  availability.addEventListener('change', () => {
+    memory.availability = availability.value;
+    memory.scroll = 0;
+    render();
+    list.scrollTop = 0;
+  });
 
   const search = element('input', 'song-search');
   search.type = 'search';
@@ -149,8 +163,19 @@ export async function songsScreen(l = 0, source = activeSource) {
     memory.scroll = list.scrollTop;
   }, { passive: true });
 
-  function attachCover(container, track) {
-    const coverUrl = getApprovedCover(track);
+  async function attachCover(container, track) {
+    await loadCoverCatalog();
+
+    if (!container.isConnected) return;
+
+    const original = getApprovedCover(track);
+    const art = original ? null : getGenreCover(track, genre.value);
+    const coverUrl = original ?? art?.image;
+
+    if (art) {
+      container.title = 'Illustrative artwork: ' + art.title +
+        ' | Cleveland Museum of Art | CC0';
+    }
 
     if (!coverUrl) return;
 
@@ -235,6 +260,36 @@ export async function songsScreen(l = 0, source = activeSource) {
           opacity=".7">RIFF / GAME</text>
       </svg>`;
     attachCover(artwork, track);
+
+    const menu = document.getElementById('menu');
+    let ambient = menu.querySelector('.song-ambient');
+
+    if (!ambient) {
+      ambient = document.createElement('div');
+      ambient.className = 'song-ambient';
+      ambient.setAttribute('aria-hidden', 'true');
+      menu.prepend(ambient);
+    }
+
+    ambient.replaceChildren();
+
+    const layer = document.createElement('div');
+    layer.className = 'song-ambient-layer';
+    layer.style.backgroundColor = `hsl(${hue}, 40%, 25%)`;
+    ambient.append(layer);
+
+    const cover = artwork.querySelector('img');
+
+    if (cover) {
+      const background = document.createElement('img');
+      background.alt = '';
+      background.referrerPolicy = 'no-referrer';
+      background.addEventListener('load', () => {
+        background.classList.add('visible');
+      }, { once: true });
+      layer.append(background);
+      background.src = cover.src;
+    }
     detail.append(artwork);
 
     if (!track) {
@@ -268,7 +323,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     detail.append(
       stats,
       element('p', 'song-estimate', track.description),
-      button(track.actionLabel, 'song-play', track.action)
+      button(track.actionLabel, track.actionLabel === 'Play' ? 'song-play playable' : 'song-play', track.action)
     );
 
     detail.querySelector('.song-play').prepend(
@@ -330,7 +385,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     const query = search.value.trim().toLowerCase();
 
     const matches = source === 'online'
-      ? [...tracks]
+      ? tracks.filter(track => availability.value === 'all' || isApprovedTrack(track))
       : tracks.filter(track =>
           track.label.toLowerCase().includes(query)
         );
@@ -465,7 +520,9 @@ export async function songsScreen(l = 0, source = activeSource) {
               ? 'Unknown'
               : `${track.bpm} BPM`,
             duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
-            description: 'Online music. Planned processing: automatic note generation and optional audio separation. Playback not yet enabled.',
+            description: isApprovedTrack(track)
+              ? 'Ready to play. Notes and BPM are generated automatically.'
+              : 'Playback unavailable. You can visit the original source.',
             actionLabel: isApprovedTrack(track) ? 'Play' : 'View source',
             action: () => isApprovedTrack(track)
               ? go('onlinePlayback', track, l, returnToSongs)
@@ -480,7 +537,7 @@ export async function songsScreen(l = 0, source = activeSource) {
         render();
 
         list.scrollTop = memory.scroll;
-        count.textContent = `${tracks.length} online tracks`;
+        count.textContent = `${tracks.filter(isApprovedTrack).length} playable / ${tracks.length} found`;
 
         if (result.errors.length) {
           count.textContent +=

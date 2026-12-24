@@ -1,9 +1,9 @@
-// Vstupní bod: registrace obrazovek, propojení ovládání (klávesnice, dotyk, Stop) a herní smyčka
+// VstupnĂ­ bod: registrace obrazovek, propojenĂ­ ovlĂˇdĂˇnĂ­ (klĂˇvesnice, dotyk, Stop) a hernĂ­ smyÄŤka
 import { $ } from './utils/dom.js';
 import { state } from './core/state.js';
 import { KEYS, LANE_COUNT } from './config.js';
 import { go } from './ui/navigation.js';
-import './ui/screens/routes.js'; // registruje všechny obrazovky (musí být před go)
+import './ui/screens/routes.js'; // registruje vĹˇechny obrazovky (musĂ­ bĂ˝t pĹ™ed go)
 import { press } from './game/input.js';
 import { stopRec } from './ui/screens/ownSong.js';
 import { finish } from './ui/screens/results.js';
