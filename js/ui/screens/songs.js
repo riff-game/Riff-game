@@ -1,3 +1,4 @@
+import { resolveAudio, matchLicensedAudio } from '../../songs/audioResolver.js';
 import { loadCoverCatalog, getGenreCover } from '../../songs/genreCovers.js';
 import { getApprovedCover } from '../../songs/approvedCovers.js';
 import { icon } from '../icons.js';
@@ -123,19 +124,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     ['longest', 'Longest']
   ], memory.sorting ?? 'relevance');
 
-  const availability = filterSelect('Availability', [
-    ['playable', 'Playable only'],
-    ['all', 'All tracks']
-  ], memory.availability ?? 'all');
-
-  sources.append(genre, provider, sorting, availability);
-
-  availability.addEventListener('change', () => {
-    memory.availability = availability.value;
-    memory.scroll = 0;
-    render();
-    list.scrollTop = 0;
-  });
+  sources.append(genre, provider, sorting);
 
   const search = element('input', 'song-search');
   search.type = 'search';
@@ -327,8 +316,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     );
 
     detail.querySelector('.song-play').prepend(
-      icon(track.actionLabel === 'View source'
-        ? 'external-link' : 'play')
+      icon('play')
     );
 
     if (track.license && track.provider) {
@@ -385,7 +373,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     const query = search.value.trim().toLowerCase();
 
     const matches = source === 'online'
-      ? tracks.filter(track => availability.value === 'all' || isApprovedTrack(track))
+      ? tracks
       : tracks.filter(track =>
           track.label.toLowerCase().includes(query)
         );
@@ -509,7 +497,15 @@ export async function songsScreen(l = 0, source = activeSource) {
           revision !== navigationRevision()
         ) return;
 
-        tracks = result.tracks.map(track => {
+        const resolvedTracks = result.tracks.map(track =>
+          resolveAudio(track) ??
+          matchLicensedAudio(track, result.tracks) ??
+          track
+        ).filter(isApprovedTrack);
+
+        tracks = [...new Map(
+          resolvedTracks.map(track => [track.id, track])
+        ).values()].map(track => {
           const seconds = Math.floor(track.durationSec);
 
           return {
@@ -520,24 +516,16 @@ export async function songsScreen(l = 0, source = activeSource) {
               ? 'Unknown'
               : `${track.bpm} BPM`,
             duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
-            description: isApprovedTrack(track)
-              ? 'Ready to play. Notes and BPM are generated automatically.'
-              : 'Playback unavailable. You can visit the original source.',
-            actionLabel: isApprovedTrack(track) ? 'Play' : 'View source',
-            action: () => isApprovedTrack(track)
-              ? go('onlinePlayback', track, l, returnToSongs)
-              : window.open(
-              track.sourceUrl,
-              '_blank',
-              'noopener,noreferrer'
-            )
+            description: 'Ready to play. Notes and BPM are generated automatically.',
+            actionLabel: 'Play',
+            action: () => go('onlinePlayback', track, l, returnToSongs)
           };
         });
 
         render();
 
         list.scrollTop = memory.scroll;
-        count.textContent = `${tracks.filter(isApprovedTrack).length} playable / ${tracks.length} found`;
+        count.textContent = `${tracks.length} playable songs`;
 
         if (result.errors.length) {
           count.textContent +=

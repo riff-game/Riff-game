@@ -13,10 +13,11 @@ function deduplicate(tracks) {
   const seen = new Set();
 
   return tracks.filter(track => {
-    const keys = [
-      `id:${track.id}`,
-      `audio:${track.audioUrl}`
-    ];
+    const keys = [`id:${track.id}`];
+
+    if (track.audioUrl) {
+      keys.push(`audio:${track.audioUrl}`);
+    }
 
     if (track.originProvider && track.originId) {
       keys.push(`id:${track.originProvider}:${track.originId}`);

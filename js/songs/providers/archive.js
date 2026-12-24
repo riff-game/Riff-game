@@ -1,4 +1,4 @@
-﻿import { buildArchiveAudioUrl } from '../archiveUrls.js';
+import { buildArchiveAudioUrl } from '../archiveUrls.js';
 import { normalizeTrack } from '../onlineSchema.js';
 import { evaluateLicense } from '../licenses.js';
 
@@ -46,7 +46,7 @@ export async function searchArchive({
   );
 
   url.searchParams.set('output', 'json');
-  url.searchParams.set('rows', '30');
+  url.searchParams.set('rows', '100');
 
   for (const field of ['identifier', 'licenseurl', 'title']) {
     url.searchParams.append('fl[]', field);
@@ -63,7 +63,7 @@ export async function searchArchive({
     /^[a-zA-Z0-9._-]+$/.test(item.identifier) &&
     item.identifier !== '.' &&
     item.identifier !== '..' &&
-    evaluateLicense(item.licenseurl).status !== 'blocked'
+    evaluateLicense(item.licenseurl).status === 'candidate'
   ).slice(0, 5);
 
   const tracks = [];
@@ -112,7 +112,7 @@ export async function searchArchive({
         downloadable: false
       });
 
-      if (track) tracks.push(track);
+      if (track?.licenseStatus === 'candidate' && track.durationSec >= 45 && track.durationSec <= 900) tracks.push(track);
 
       if (tracks.length >= maxTracks) return tracks;
     }
