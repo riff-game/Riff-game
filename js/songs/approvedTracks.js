@@ -90,6 +90,11 @@ export function isApprovedTrack(track) {
   return matchesApprovedTrack(track, approvedTracks);
 }
 
+// Bez schválených skladeb nemá online zdroj v UI co nabídnout
+export function onlineAvailable() {
+  return localTest || approvedTracks.length > 0;
+}
+
 export function listApprovedTracks() {
   return approvedTracks.map(track => ({ ...track }));
 }

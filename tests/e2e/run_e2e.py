@@ -3,6 +3,7 @@
 
 Spuštění z kořene repozitáře:
     python3 tests/e2e/run_e2e.py
+    python3 tests/e2e/run_e2e.py --viewport mobile --scenario pauza   (jen část, lze pouštět souběžně)
 
 Závislosti (jen pro testy, ne pro aplikaci):
     pip install playwright
@@ -10,9 +11,11 @@ Závislosti (jen pro testy, ne pro aplikaci):
 
 Skript spustí statický HTTP server na volném portu nad kořenem repozitáře a ukončí ho.
 Požadavky na /songs/ se mapují na tests/fixtures/songs/, takže testy neovlivní skutečný katalog
-songs/ a nepoužívají žádné dočasné soubory. Testovací WAV se generuje v paměti.
+songs/ a nepoužívají žádné dočasné soubory. Požadavky mimo lokální server se neposílají ven:
+vyhledávání dostane prázdnou odpověď a obaly zástupný obrázek. Testovací WAV se generuje v paměti.
 Návratový kód: 0 = vše prošlo, 1 = selhání, 2 = chybí prohlížeč nebo Playwright.
 """
+import argparse
 import functools
 import pathlib
 import subprocess
@@ -36,6 +39,24 @@ VIEWPORTS = {
 }
 SYNTH_LABEL = "Unknown artist – Synthetic Click 120 (120 BPM, estimated)"
 BROKEN_LABEL = "Unknown artist – Missing audio test"
+
+
+# Hostname, pod kterým se aplikace chová jako v produkci (bez výjimky pro localhost)
+PROD_HOST = "riff.test"
+PIXEL = b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#446"/></svg>'
+
+# Dohraje běžící skladbu: v čase každé noty stiskne její klávesu
+AUTOPLAY = """async count => {
+    const { state } = await import('/js/core/state.js');
+    const keys = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];
+    return new Promise(done => {
+        const id = setInterval(() => {
+            const n = state.notes.find(n => !n.done && n.t <= state.ac.currentTime + .01);
+            if (n) dispatchEvent(new KeyboardEvent('keydown', { code: keys[n.lane] }));
+            if (state.hits >= count) { clearInterval(id); done({ hits: state.hits, score: state.score, misses: state.misses }) }
+        }, 5);
+    });
+}"""
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -71,13 +92,22 @@ class Page:
 
     def __init__(self, browser, vp_name):
         self.ctx = browser.new_context(**VIEWPORTS[vp_name])
+        self.ctx.route(lambda url: "//127.0.0.1:" not in url and f"//{PROD_HOST}:" not in url, self._external)
         self.page = self.ctx.new_page()
+        self.page.set_default_timeout(8000)
         self.errors = []
         self.expected = []
         self.requests = []
         self.page.on("request", lambda r: self.requests.append(r.url))
         self.page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
         self.page.on("console", self._console)
+
+    def _external(self, route):
+        cors = {"Access-Control-Allow-Origin": "*"}
+        if route.request.resource_type == "image":
+            route.fulfill(body=PIXEL, content_type="image/svg+xml", headers=cors)
+        else:
+            route.fulfill(json={"headers": {"status": "success"}, "results": [], "response": {"docs": []}}, headers=cors)
 
     def _console(self, m):
         if m.type == "warning" and m.text.startswith("[songs]"):
@@ -116,6 +146,8 @@ def scenario_navigation_and_game(pg, c, vp):
     c.eq(f"[{vp}] způsob hry", menu_title(page), "How to play")
     page.get_by_role("button", name="Song Select", exact=True).click()
     c.eq(f"[{vp}] úrovně", menu_title(page), "Song Select")
+    c.eq(f"[{vp}] výchozí zdroj jsou herní skladby",
+         page.locator('.source-tab[aria-pressed="true"]').inner_text(), "Game songs")
     page.get_by_role("button", name="Very easy", exact=True).click()
     c.eq(f"[{vp}] úroveň Very easy", menu_title(page), "Song Select")
     c.eq(f"[{vp}] počet herních skladeb", page.locator(".song-entry").count(), 10)
@@ -219,7 +251,7 @@ def scenario_upload(pg, c, vp):
     fc.value.set_files(files=[{"name": "beat.wav", "mimeType": "audio/wav", "buffer": WAV}])
     page.wait_for_timeout(2500)
     c.eq(f"[{vp}] načtení souboru", menu_title(page), "Your own song")
-    c.eq(f"[{vp}] volby po načtení", page.locator("#menu button").all_inner_texts(),
+    c.eq(f"[{vp}] volby po načtení", [t.split("\n")[0] for t in page.locator("#menu button").all_inner_texts()],
          ["With vocals", "Instrumental only", "Guitar only", "Separate guitar track", "Choose another file", "Back"])
     page.get_by_role("button", name="With vocals", exact=True).click()
     page.wait_for_timeout(800)
@@ -227,6 +259,109 @@ def scenario_upload(pg, c, vp):
     page.click("#stop")
     page.wait_for_timeout(200)
     c.eq(f"[{vp}] výsledek nahrávky", menu_title(page), "Score 0")
+
+
+def start_first_song(page, base=None):
+    page.goto(base or BASE)
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    page.locator(".song-play").click()
+    page.wait_for_function("document.getElementById('menu').hidden")
+
+
+def audio_time(page):
+    return page.evaluate("import('/js/core/state.js').then(m => m.state.ac.currentTime)")
+
+
+def scenario_pause(pg, c, vp):
+    page = pg.page
+    start_first_song(page)
+    page.get_by_role("button", name="Pause", exact=True).click()
+    c.eq(f"[{vp}] pauza", menu_title(page), "Paused")
+    page.wait_for_timeout(200)
+    before = audio_time(page)
+    page.wait_for_timeout(400)
+    c.eq(f"[{vp}] čas skladby v pauze stojí", audio_time(page), before)
+    page.get_by_role("button", name="Settings", exact=True).click()
+    c.eq(f"[{vp}] nastavení z pauzy", menu_title(page), "Settings")
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape z nastavení vrací do pauzy", menu_title(page), "Paused")
+    page.keyboard.press("Escape")
+    c.true(f"[{vp}] Escape pokračuje ve hře", menu_hidden(page))
+    c.eq(f"[{vp}] odpočet ještě neběží zvuk", audio_time(page), before)
+    page.wait_for_timeout(2100)
+    c.true(f"[{vp}] po odpočtu čas běží", audio_time(page) > before)
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape pauzuje", menu_title(page), "Paused")
+    page.get_by_role("button", name="Restart", exact=True).click()
+    page.wait_for_function("document.getElementById('menu').hidden")
+    c.true(f"[{vp}] restart běží", stop_enabled(page))
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="End song", exact=True).click()
+    c.eq(f"[{vp}] konec z pauzy", menu_title(page), "Score 0")
+    page.get_by_role("button", name="Play again", exact=True).click()
+    page.wait_for_function("document.getElementById('menu').hidden")
+    page.wait_for_timeout(300)
+    c.true(f"[{vp}] po konci z pauzy jde hrát znovu", stop_enabled(page) and audio_time(page) > before)
+
+
+def scenario_scoring(pg, c, vp):
+    page = pg.page
+    start_first_song(page)
+    page.keyboard.press("KeyA")
+    result = page.evaluate(AUTOPLAY, 4)
+    c.eq(f"[{vp}] zásahy bez chyb (stisk v odpočtu se nepočítá)", (result["hits"], result["misses"]), (4, 0))
+    c.eq(f"[{vp}] skóre čtyř Perfect", result["score"], 400)
+    page.click("#stop")
+    c.eq(f"[{vp}] výsledek", menu_title(page), "Score 400")
+    c.true(f"[{vp}] nový rekord", page.get_by_text("New best score").is_visible())
+    page.reload()
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    c.true(f"[{vp}] rekord přežije obnovení", "400 (D)" in page.inner_text(".song-stats"))
+    c.eq(f"[{vp}] známka v seznamu", page.locator(".song-grade").all_inner_texts(), ["D"])
+
+
+def scenario_settings(pg, c, vp):
+    page = pg.page
+    page.goto(BASE)
+    page.get_by_role("button", name="Settings", exact=True).click()
+    page.get_by_role("slider", name="Timing offset").fill("50")
+    page.get_by_role("slider", name="Note speed").fill("150")
+    page.reload()
+    page.get_by_role("button", name="Settings", exact=True).click()
+    c.eq(f"[{vp}] nastavení přežije obnovení", page.locator(".setting output").all_inner_texts(),
+         ["80 %", "1.5×", "+50 ms"])
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape vrací domů", menu_title(page), "Riff Game")
+    start_first_song(page)
+    page.evaluate("""async () => {
+        const { state } = await import('/js/core/state.js');
+        const n = state.notes[0];
+        await new Promise(done => { const id = setInterval(() => {
+            if (state.ac.currentTime >= n.t + .05) { clearInterval(id); done() } }, 4) });
+        dispatchEvent(new KeyboardEvent('keydown', { code: ['KeyA','KeyS','KeyD','KeyF','KeyG'][n.lane] }));
+    }""")
+    c.eq(f"[{vp}] posun časování: stisk o 50 ms později je Perfect", page.evaluate(
+        "import('/js/core/state.js').then(m => m.state.perfects)"), 1)
+
+
+def scenario_production(pg, c, vp):
+    """Na produkční doméně nejsou schválené online skladby, výběr přesto musí být hratelný."""
+    page = pg.page
+    start_first_song(page, BASE.replace("127.0.0.1", PROD_HOST))
+    c.true(f"[{vp}] produkce: skladba běží", stop_enabled(page))
+    page.click("#stop")
+    page.get_by_role("button", name="Back", exact=True).click()
+    c.eq(f"[{vp}] produkce: nabízené zdroje", page.locator(".source-tab").all_inner_texts(),
+         ["Game songs", "Popular", "Library"])
+    c.eq(f"[{vp}] produkce: počet skladeb", page.locator(".song-entry").count(), 10)
+    page.get_by_role("button", name="Popular", exact=True).click()
+    c.eq(f"[{vp}] produkce: známé skladby", page.locator(".song-entry").count(), 10)
+    page.locator(".song-play").click()
+    choose = page.get_by_role("button", name="Choose file", exact=True)
+    choose.wait_for()  # nejdřív se hledá uložený soubor v IndexedDB
+    c.true(f"[{vp}] známá skladba nabídne výběr souboru", choose.is_visible())
 
 
 def open_songs_list(page):
@@ -306,8 +441,28 @@ def scenario_songs_navigation_race(pg, c, vp):
          menu_title(page), previous_title)
 
 
+SCENARIOS = {
+    "navigace": scenario_navigation_and_game,
+    "vlastni-skladba": scenario_own_song,
+    "vlastni-soubor": scenario_upload,
+    "katalog": scenario_bundled_songs,
+    "poskozena-skladba": scenario_bundled_broken,
+    "navigation-race": scenario_songs_navigation_race,
+    "pauza": scenario_pause,
+    "skore": scenario_scoring,
+    "nastaveni": scenario_settings,
+    "produkce": scenario_production,
+}
+
+
 def main():
     global BASE, WAV
+    parser = argparse.ArgumentParser(description="E2E testy (bez voleb se spustí všechny)")
+    parser.add_argument("--viewport", choices=VIEWPORTS, action="append")
+    parser.add_argument("--scenario", choices=SCENARIOS, action="append")
+    args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # konzole Windows
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -325,17 +480,14 @@ def main():
     try:
         with sync_playwright() as p:
             try:
-                browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+                browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required",
+                                                  f"--host-resolver-rules=MAP {PROD_HOST} 127.0.0.1"])
             except Exception as e:
                 print(f"Chromium není nainstalován ({e}). Spusťte: python3 -m playwright install chromium")
                 return 2
-            for vp in VIEWPORTS:
-                for name, scenario in [("navigace a hra", scenario_navigation_and_game),
-                                       ("vlastní skladba", scenario_own_song),
-                                       ("vlastní soubor", scenario_upload),
-                                       ("bundlované skladby", scenario_bundled_songs),
-                                       ("poškozená skladba", scenario_bundled_broken),
-                                       ("navigation race", scenario_songs_navigation_race)]:
+            for vp in args.viewport or VIEWPORTS:
+                for name in args.scenario or SCENARIOS:
+                    scenario = SCENARIOS[name]
                     print(f"\n[{vp}] {name}")
                     pg = Page(browser, vp)
                     try:

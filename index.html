@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Riff Game</title>
+<meta name="description" content="A rhythm game with an electric guitar, played with A S D F G or by tapping.">
+<meta name="theme-color" content="#17141f">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A rhythm game with an electric guitar. Hit notes falling along five strings with A S D F G or by tapping. Includes five levels, game songs, your own audio files and a record mode.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="css/main.css">
@@ -10,7 +13,7 @@
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-<header><span id="score">Score 0</span><span id="combo">Combo 0</span><button id="stop" disabled>Stop</button></header>
+<header><span id="score">Score 0</span><span id="combo">Combo 0</span><button id="pause" disabled aria-label="Pause">Pause</button><button id="stop" disabled>Stop</button></header>
 <div id="stage">
 <canvas id="c" aria-label="Guitar fretboard"></canvas>
 <div id="menu"></div>

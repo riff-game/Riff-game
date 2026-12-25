@@ -5,6 +5,7 @@ import { DEFAULT_FX, START_DELAY } from '../config.js';
 import { setupContext, createOutput, disconnectOutput } from '../audio/engine.js';
 import { buildAmp, filter, ownSettingsFx } from '../audio/amp.js';
 import { drums } from '../audio/drums.js';
+import { backing } from '../audio/backing.js';
 import { noVocals } from '../audio/processing.js';
 import { laneOf } from './notes.js';
 import { hud, say } from '../ui/hud.js';
@@ -21,21 +22,27 @@ export async function ready(custom) {
 
 export function halt() {
   state.playing = false;
+  state.paused = false;
+  state.resumeAt = 0;
   disconnectOutput();
   if (state.src) { state.src.stop(); state.src = null }
+  if (state.base) { state.base.stop(); state.base = null }
   $('stop').disabled = true;
+  $('pause').disabled = true;
   $('stop').textContent = 'Stop';
 }
 
 // mode: 'mine' | 'inst' | 'guitar' | AudioBuffer (oddělená kytara)
-export async function play(list, back, mode, credits = null) {
+// meta: {title, key, bpm, style}; key určuje rekord, bpm a style zapnou doprovod
+export async function play(list, back, mode, credits = null, meta = null) {
   await ready(mode === 'mine');
-  state.last = [list, back, mode, credits];
+  state.last = [list, back, mode, credits, meta];
   state.credits = credits;
+  state.meta = meta;
   state.t0 = state.ac.currentTime + START_DELAY;
   state.notes = list.map(n => ({ ...n, t: state.t0 + n.at, done: false }));
   if (mode && mode.duration) {
-    const base = state.ac.createBufferSource(); base.buffer = back; base.connect(state.out); base.start(state.t0);
+    state.base = state.ac.createBufferSource(); state.base.buffer = back; state.base.connect(state.out); state.base.start(state.t0);
     state.src = state.ac.createBufferSource(); state.src.buffer = mode;
     state.full = state.ac.createGain(); state.bg = state.ac.createGain(); state.full.gain.value = 0;
     state.src.connect(state.full).connect(state.out); state.src.start(state.t0);
@@ -47,16 +54,33 @@ export async function play(list, back, mode, credits = null) {
     state.src.start(state.t0);
   }
   state.end = state.t0 + (back ? back.duration : Math.max(...list.map(n => n.at + n.len))) + 1;
-  if (mode === 'mine') drums(state.t0, state.end - state.t0 - 1);
-  state.score = state.combo = state.best = state.hits = 0;
+  const length = state.end - state.t0 - 1;
+  if (mode === 'mine') drums(state.t0, length);
+  else if (!back && meta?.bpm) backing(list, meta, state.t0, length);
+  state.score = state.combo = state.best = state.hits = state.perfects = state.misses = 0;
+  state.effects = []; state.text = '';
   state.playing = true; hud();
-  $('menu').hidden = true; $('stop').disabled = false;
+  $('menu').hidden = true; $('stop').disabled = false; $('pause').disabled = false;
+}
+
+// Pauza zmrazí čas AudioContextu, takže se zastaví zvuk i noty zároveň
+export function pause() {
+  if (!state.playing) return false;
+  state.resumeAt = 0;
+  if (!state.paused) { state.paused = true; state.ac.suspend() }
+  return true;
+}
+
+export function resume() {
+  if (!state.paused) return;
+  state.paused = false; state.resumeAt = 0;
+  state.ac.resume();
 }
 
 // Skladba vygenerovaná z not (tempo v bpm)
-export function playSong(one, bpm) {
+export function playSong(one, bpm, meta = null) {
   const u = 30 / bpm; laneOf(one); let at = 0;
-  play(one.map(n => { const o = { ...n, at, len: n.len * u }; at += o.len; return o }));
+  return play(one.map(n => { const o = { ...n, at, len: n.len * u }; at += o.len; return o }), undefined, undefined, null, meta);
 }
 
 // Přepíná mezi plnou směsí a směsí bez kytary
@@ -69,7 +93,7 @@ export function guitar(on, len) {
 }
 
 export function miss() {
-  state.combo = 0; say('Miss');
+  state.combo = 0; state.misses++; say('Miss');
   if (state.src) guitar(false);
   hud();
 }

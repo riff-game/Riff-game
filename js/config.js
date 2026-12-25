@@ -37,4 +37,3 @@ export const NOTE_SPEED = 300;      // px za sekundu
 export const HIT_WINDOW = .16;      // s, tolerance zásahu
 export const PERFECT_WINDOW = .06;  // s, tolerance "Perfect"
 export const START_DELAY = 2.5;     // s, odpočet před startem skladby
-export const VISIBLE_AHEAD = 2.5;   // s, jak daleko dopředu se noty kreslí

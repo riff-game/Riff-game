@@ -3,6 +3,7 @@
 import { state } from '../../core/state.js';
 import { go, hasSongSelection } from '../navigation.js';
 import { halt, play } from '../../game/session.js';
+import { gradeOf, getBest, saveBest } from '../../game/scores.js';
 import { show } from '../menu.js';
 
 export function finish() {
@@ -12,10 +13,11 @@ export function finish() {
   const hits = state.hits;
   const rate = total ? hits / total * 100 : 0;
 
-  const grade = rate >= 95 ? 'S'
-    : rate >= 90 ? 'A'
-    : rate >= 80 ? 'B'
-    : rate >= 65 ? 'C' : 'D';
+  const grade = gradeOf(rate);
+  const fullCombo = total > 0 && hits === total && state.misses === 0;
+  const key = state.meta?.key;
+  const newBest = saveBest(key, { score: state.score, grade });
+  const record = getBest(key);
 
   const descriptions = {
     S: 'Excellent',
@@ -26,8 +28,7 @@ export function finish() {
   };
 
   show('Score ' + state.score, [
-    [`Hit ${hits} of ${total}, best combo ${state.best}.`],
-    ['Play again', () => play(...state.last)]
+    ['Play again', () => play(...state.last), { icon: 'play' }]
   ], () => go(hasSongSelection() ? 'resumeSongs' : 'modes'), { screen: 'results' });
 
   const content = document.querySelector('#menu .screen-content');
@@ -50,19 +51,28 @@ export function finish() {
 
   const summary = element('div', 'result-summary');
 
+  if (state.meta?.title) summary.append(element('strong', 'result-song', state.meta.title));
+
+  const badges = element('div', 'result-badges');
+  if (newBest) badges.append(element('span', 'result-badge', 'New best score'));
+  if (fullCombo) badges.append(element('span', 'result-badge', 'Full combo'));
+
   summary.append(
     element('span', 'result-caption', 'TOTAL SCORE'),
     element('strong', 'result-score',
       String(state.score).padStart(6, '0'))
   );
+  if (badges.childElementCount) summary.append(badges);
 
   const stats = element('div', 'result-stats');
 
   for (const [label, value] of [
     ['Hit rate', `${rate.toFixed(1)}%`],
     ['Best combo', `${state.best}×`],
-    ['Notes hit', `${hits} / ${total}`],
-    ['Notes not hit', String(Math.max(0, total - hits))]
+    ['Perfect', String(state.perfects)],
+    ['Good', String(hits - state.perfects)],
+    ['Notes missed', `${Math.max(0, total - hits)} / ${total}`],
+    ['Your best', record ? String(record.score) : '–']
   ]) {
     const stat = element('div', 'result-stat');
     stat.append(

@@ -2,8 +2,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { makeClickTrackWav } from './lib/synthetic.mjs';
+
+if (spawnSync('ffmpeg', ['-version']).error) {
+  console.log('SKIP: ffmpeg není v PATH, test souběhu se přeskočil.');
+  process.exit(0);
+}
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'riff-race-'));
 

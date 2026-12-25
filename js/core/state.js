@@ -8,6 +8,7 @@ export const state = {
   out: null,         // hlavní výstup
   amp: null,         // vstup řetězce kytarového zesilovače
   src: null,         // zdroj přehrávané skladby
+  base: null,        // zdroj doprovodu při oddělené kytaře
   full: null,        // gain plné směsi (s vokály)
   bg: null,          // gain směsi bez kytary
   fx: DEFAULT_FX,    // aktuální nastavení zvuku
@@ -15,17 +16,23 @@ export const state = {
   // Hra
   notes: [],
   playing: false,
+  paused: false,
+  resumeAt: 0,       // konec odpočtu po pauze (performance.now), 0 = neběží
   t0: 0,             // čas začátku skladby (AudioContext)
   end: 0,            // čas konce skladby
   score: 0,
   combo: 0,
   best: 0,
   hits: 0,
+  perfects: 0,
+  misses: 0,         // propásnuté noty i stisky mimo notu
   flash: [0, 0, 0, 0, 0], // čas posledního stisku každé struny
   text: '',          // krátká zpětná vazba ("Perfect!")
   textT: 0,
+  effects: [],       // vizuální efekty zásahů: {kind, lane, t}
   credits: null,
-  last: null,        // [list, back, mode] pro "Play again"
+  meta: null,        // údaje o skladbě: {title, key, bpm, style}
+  last: null,        // argumenty play() pro "Play again"
 
   // Nahrávání vlastní skladby
   rec: null,

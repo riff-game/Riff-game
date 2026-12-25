@@ -3,7 +3,7 @@ let pending;
 
 export function loadCoverCatalog() {
   if (!pending) {
-    pending = fetch('/assets/cover-catalog.json')
+    pending = fetch(new URL('assets/cover-catalog.json', document.baseURI))
       .then(response => {
         if (!response.ok) throw new Error('Cover catalog unavailable');
         return response.json();

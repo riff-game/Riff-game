@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Drums, bass and a count-in for the 50 generated game songs.
+- Pause menu with a resume countdown; the game also pauses when its tab is hidden.
+- Settings for volume, note speed and timing offset.
+- Personal best scores and grades in Song Select and on the results screen.
+- Hit effects, combo display, multiplier and beat lines on the fretboard.
+- Keyboard navigation in the song list and Escape as Back.
 - Modular song catalog with difficulty-based browsing.
 - Offline song import tool with FFmpeg integration.
 - Automatic BPM estimation and manual BPM configuration.
@@ -15,12 +21,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Automated schema, import, synchronization and browser tests.
 
 ### Changed
+- Redesigned home screen with a preview of the controls.
+- Escape pauses a running song instead of ending it.
+- Results show Perfect, Good and missed notes separately.
 - Refactored the game into a modular architecture (#1).
 - Introduced the song catalog and offline tooling (#2).
 - Unified playback options for imported and bundled songs.
 - Implemented lazy loading of song audio.
 
 ### Fixed
+- Song Select was empty in production: game songs, popular songs and the library are selectable again.
+- Key presses during the countdown no longer count as misses.
+- Notes no longer pop into view on tall screens.
+- Song artwork loads when the game is hosted in a subfolder, and shows in the Song Select background.
+- Clipped logo and footer in Song Select; the footer no longer covers long screens.
+- Tests that called live services or failed without FFmpeg.
 - Windows compatibility of automated tests.
 - Partial catalog writes through atomic index replacement.
 - Concurrent catalog writes through exclusive locking.

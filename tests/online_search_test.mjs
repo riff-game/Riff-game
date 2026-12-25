@@ -40,6 +40,9 @@ try {
     track('openverse', 'unique', audio + '?unique')
   ];
 
+  // Bez atrapy by test volal skutečnou službu
+  providers.find(p => p.id === 'hinamizawa').search = async () => [];
+
   const options = { jamendoClientId: 'test-only' };
   const result = await searchOnline(options);
 

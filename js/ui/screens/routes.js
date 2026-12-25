@@ -5,6 +5,8 @@ import { onlinePlaybackScreen } from './onlinePlayback.js';
 import { homeScreen, modesScreen, levelsScreen, levelScreen } from './mainMenu.js';
 import { ownScreen, editorScreen } from './ownSong.js';
 import { uploadScreen, hitScreen } from './customSong.js';
+import { pauseScreen } from './pause.js';
+import { settingsScreen } from './settings.js';
 import { songsScreen, bundledScreen, resumeSongs } from './songs.js';
 
 route('home', homeScreen);
@@ -18,5 +20,7 @@ route('hit', hitScreen);
 route('songs', songsScreen);
 route('bundled', bundledScreen);
 
+route('pause', pauseScreen);
+route('settings', settingsScreen);
 route('resumeSongs', resumeSongs);
 route('onlinePlayback', onlinePlaybackScreen);

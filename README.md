@@ -1,7 +1,7 @@
 # Riff Game
 
 Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** nebo dotykem na strunu.
-Obsahuje pět úrovní, herní skladby, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby.
+Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby. Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
 
 Projekt je statická webová aplikace bez buildu a bez závislostí. Používá nativní ES moduly.
 
@@ -21,6 +21,16 @@ python3 -m http.server 8000
 
 Nasazení: jakýkoli statický hosting (např. GitHub Pages) ze kořene repozitáře. Žádný build krok není potřeba.
 
+## Ovládání
+
+| Klávesa | Akce |
+|---|---|
+| `A` `S` `D` `F` `G` / dotyk | zahrát strunu |
+| `Esc` | ve hře pauza a pokračování, v menu zpět |
+| `↑` `↓` `Enter` | procházení a spuštění skladby v seznamu |
+
+Hra se sama pozastaví, když se skryje záložka prohlížeče.
+
 ## Struktura projektu
 
 ```
@@ -33,17 +43,22 @@ js/
   main.js               vstupní bod: klávesnice, dotyk, tlačítko Stop, spuštění
   config.js             konstanty: klávesy, úrovně, texty, stupnice, předvolby zvuku, časování
   core/state.js         sdílený stav aplikace (objekt `state`)
+  core/settings.js      nastavení hráče uložené v prohlížeči
   utils/dom.js          zkratka $(id)
+  utils/storage.js      bezpečné čtení a zápis localStorage
   utils/db.js           IndexedDB pro uložené nahrávky (songStore)
   audio/engine.js       AudioContext a hlavní výstup
   audio/amp.js          zesilovač a efekty (drive, EQ, delay, reverb, chorus)
   audio/strings.js      syntéza struny a přehrání jednoho tónu (riff)
-  audio/drums.js        bicí pro vlastní skladby
+  audio/drums.js        bicí
+  audio/backing.js      doprovod herních skladeb (odpočet, bicí, basa)
   audio/processing.js   potlačení vokálů, rozdělení stereo kanálů
   audio/analysis.js     odhad not z nahrávky (detekce nástupů a výšky)
   game/compose.js       generování herních skladeb (deterministické podle úrovně)
   game/notes.js         přiřazení strun (laneOf), spojení nahraných částí (joinClips)
-  game/session.js       příprava zvuku, start (play), stop (halt), miss, guitar
+  game/session.js       příprava zvuku, start (play), pauza, stop (halt), miss, guitar
+  game/clock.js         herní čas včetně nastaveného posunu (songNow)
+  game/scores.js        známky, násobič a osobní rekordy
   game/input.js         stisk struny: nahrávání nebo vyhodnocení zásahu
   ui/hud.js             skóre, combo, krátká zpětná vazba
   ui/menu.js            vykreslení překryvného menu (show)
@@ -54,7 +69,9 @@ js/
   ui/screens/ownSong.js      vlastní skladba: nahrávání, editor, poslech
   ui/screens/customSong.js   vlastní soubor, ruční stemy, automatické rozdělení
   ui/screens/results.js      výsledková obrazovka (finish)
-  ui/screens/songs.js        seznam bundlovaných skladeb úrovně a výběr skladby
+  ui/screens/songs.js        výběr skladby: herní, známé, knihovna, online
+  ui/screens/pause.js        pauza a pokračování s odpočtem
+  ui/screens/settings.js     nastavení
   ui/playOptions.js          společné volby přehrávání (vlastní soubor i bundlovaná skladba)
   songs/schema.js            pravidla katalogu: metadata, noty, offset, index (čisté funkce)
   songs/catalog.js           načítání katalogu v prohlížeči (metadata při výpisu, audio při výběru)
@@ -84,7 +101,9 @@ Obrazovky se nevolají přímo. Každá se registruje v `ui/screens/routes.js` p
 | jméno | obrazovka |
 |---|---|
 | `home`, `modes`, `levels`, `level` | úvodní menu a úrovně (`mainMenu.js`) |
-| `songs`, `bundled` | bundlované skladby úrovně a výběr skladby (`songs.js`) |
+| `songs`, `resumeSongs`, `bundled` | výběr skladby a její načtení (`songs.js`) |
+| `onlinePlayback` | stažení online skladby (`onlinePlayback.js`) |
+| `pause`, `settings` | pauza (`pause.js`) a nastavení (`settings.js`) |
 | `own`, `editor` | vlastní skladba (`ownSong.js`) |
 | `upload`, `hit` | nahrání souboru a uložené nahrávky (`customSong.js`) |
 
@@ -93,7 +112,11 @@ Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu
 ### Tok zvuku a hry
 - Stisk struny (`main.js` → `game/input.js` → `press`) buď nahrává (`state.rec`), nebo vyhodnotí zásah proti `state.notes`.
 - Skladba: `play()` v `game/session.js` nastaví `state.t0 = ac.currentTime + START_DELAY` a každé notě `t = t0 + at`. Zdroje se plánují na stejné časové ose AudioContextu.
-- Smyčka `ui/render.js` každý snímek kreslí noty podle `n.t - ac.currentTime` a volá `finish()` po `state.end`.
+- Smyčka `ui/render.js` každý snímek kreslí noty podle `n.t - songNow()` a volá `finish()` po `state.end`. `songNow()` je čas AudioContextu posunutý o nastavenou latenci; stejný čas používá i vyhodnocení zásahu.
+- Pauza uspí AudioContext. Tím se zastaví zvuk i noty najednou a po pokračování zůstanou synchronní.
+
+### Online skladby
+Záložka **Online** se zobrazí, jen když je co přehrát: v `songs/approvedTracks.js` jsou schválené skladby, nebo aplikace běží na localhostu. Seznam schválených skladeb je zatím prázdný, takže v produkci záložka chybí. Skladba se přidává až po ověření licence.
 
 ## Katalog skladeb
 
@@ -126,8 +149,11 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/check_imports.mjs` | existence importovaných souborů a exportů, cykly v grafu importů | `node tests/check_imports.mjs` |
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
-| `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), chyby v konzoli | `python3 tests/e2e/run_e2e.py` |
+| `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
 | `tests/songs_schema.mjs` | pravidla katalogu: id, cesty, metadata, rozsahy not, duplicity, `offsetSec` v obou směrech (21 testů) | `node tests/songs_schema.mjs` |
+| `tests/songs_concurrency.mjs` | souběžné spuštění `add-song` nad jedním katalogem (vyžaduje ffmpeg, jinak se přeskočí) | `node tests/songs_concurrency.mjs` |
+| `tests/bpm_test.mjs` | odhad tempa | `node tests/bpm_test.mjs` |
+| `tests/online_*.mjs`, `tests/licenses_test.mjs`, `tests/archive_urls_test.mjs`, `tests/approved_tracks_test.mjs` | online vyhledávání, licence, povolené adresy a schválené skladby (bez sítě) | `node tests/<soubor>` |
 | `tests/songs_tool.mjs` | nástroj `add-song`: přidání, duplicity (id i audio), neznámé údaje, BPM, offset ±, neplatný vstup (20 testů, vyžaduje ffmpeg, jinak se přeskočí) | `node tests/songs_tool.mjs` |
 
 Požadavky: Node.js 18 nebo novější pro testy v Node. Pro E2E Python 3 a Playwright:
@@ -141,4 +167,4 @@ Node testy nemají žádné závislosti kromě ffmpeg pro `songs_tool.mjs`. Vše
 
 Testy zadávají očekávané hodnoty z návrhu natvrdo (např. tolerance 0.16 s a 0.06 s), ne z konfigurace. Změna herní hodnoty tedy nikdy nepřejde potichu a musí se upravit i test.
 
-Doporučený postup při každé změně: spustit všechny čtyři soubory. Node testy rychle odhalí chyby v importech, zvuku a herních pravidlech, E2E odhalí rozbité obrazovky.
+Doporučený postup při každé změně: spustit všechny testy. Node testy rychle odhalí chyby v importech, zvuku a herních pravidlech, E2E odhalí rozbité obrazovky.

@@ -1,11 +1,28 @@
 import { go } from '../navigation.js';
 import { show } from '../menu.js';
+import { LANE_COLORS, LANE_LABELS } from '../../config.js';
 
 export function homeScreen() {
   show('Riff Game', [
     ['Play with the A S D F G keys or tap a string.'],
-    ['Play', () => go('modes'), { icon: 'play' }]
+    ['Play', () => go('modes'), { icon: 'play' }],
+    ['Settings', () => go('settings'), { icon: 'settings' }]
   ], null, { screen: 'home' });
+
+  // Ukázka ovládání: pět strun s padajícími notami
+  const strip = document.createElement('div');
+  strip.className = 'key-strip';
+  strip.setAttribute('aria-hidden', 'true');
+
+  LANE_COLORS.forEach((color, i) => {
+    const key = document.createElement('span');
+    key.style.setProperty('--lane', color);
+    key.style.setProperty('--delay', `${[0, 1.2, .5, 1.7, .9][i]}s`);
+    key.textContent = LANE_LABELS[i];
+    strip.append(key);
+  });
+
+  document.querySelector('#menu .screen-content').prepend(strip);
 }
 
 export function modesScreen() {

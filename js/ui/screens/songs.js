@@ -2,7 +2,7 @@ import { resolveAudio, matchLicensedAudio } from '../../songs/audioResolver.js';
 import { loadCoverCatalog, getGenreCover } from '../../songs/genreCovers.js';
 import { getApprovedCover } from '../../songs/approvedCovers.js';
 import { icon } from '../icons.js';
-import { isApprovedTrack } from '../../songs/approvedTracks.js';
+import { isApprovedTrack, onlineAvailable } from '../../songs/approvedTracks.js';
 import { searchOnline } from '../../songs/search.js';
 
 // Obrazovky bundlovaných skladeb: seznam úrovně a výběr jedné skladby
@@ -11,6 +11,7 @@ import { go, navigationRevision } from '../navigation.js';
 import { LEVELS, LEVEL_HITS, LEVEL_GAPS, LEVEL_SONGS, SONG_STYLES } from '../../config.js';
 import { compose } from '../../game/compose.js';
 import { playSong } from '../../game/session.js';
+import { getBest } from '../../game/scores.js';
 import { listSongs, loadSong } from '../../songs/catalog.js';
 import { playOptions } from '../playOptions.js';
 
@@ -21,7 +22,18 @@ export function songLabel(m) {
   return `${artist} – ${title}${bpm}`;
 }
 
-let activeSource = 'online';
+// Zdroje skladeb: [id, název, ikona]. Online se nabízí, jen když je co přehrát.
+const SOURCES = [
+  ['game', 'Game songs', 'guitar'],
+  ['popular', 'Popular', 'flame'],
+  ['library', 'Library', 'library'],
+  ...(onlineAvailable() ? [['online', 'Online', 'globe']] : [])
+];
+
+const clock = seconds =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+let activeSource = 'game';
 let activeLevel = 0;
 const selectionMemory = new Map();
 
@@ -77,6 +89,17 @@ export async function songsScreen(l = 0, source = activeSource) {
     difficulties.append(b);
   });
 
+  const tabs = element('div', 'source-tabs');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Song source');
+
+  for (const [id, name, symbol] of SOURCES) {
+    const b = button(name, 'source-tab', () => go('songs', l, id));
+    b.prepend(icon(symbol));
+    b.setAttribute('aria-pressed', String(id === source));
+    tabs.append(b);
+  }
+
   const layout = element('div', 'song-layout');
   const detail = element('section', 'song-detail');
   const library = element('section', 'song-library');
@@ -124,7 +147,9 @@ export async function songsScreen(l = 0, source = activeSource) {
     ['longest', 'Longest']
   ], memory.sorting ?? 'relevance');
 
-  sources.append(genre, provider, sorting);
+  // Žánr a poskytovatel filtrují jen online vyhledávání
+  if (source === 'online') sources.append(genre, provider);
+  sources.append(sorting);
 
   const search = element('input', 'song-search');
   search.type = 'search';
@@ -141,7 +166,7 @@ export async function songsScreen(l = 0, source = activeSource) {
 
   library.append(searchField, sources, count, list);
   layout.append(detail, library);
-  content.append(difficulties, layout);
+  content.append(difficulties, tabs, layout);
 
   let tracks = [];
   let selected = null;
@@ -152,10 +177,11 @@ export async function songsScreen(l = 0, source = activeSource) {
     memory.scroll = list.scrollTop;
   }, { passive: true });
 
+  // Vrací adresu použitého obalu, nebo null
   async function attachCover(container, track) {
     await loadCoverCatalog();
 
-    if (!container.isConnected) return;
+    if (!container.isConnected) return null;
 
     const original = getApprovedCover(track);
     const art = original ? null : getGenreCover(track, genre.value);
@@ -166,7 +192,7 @@ export async function songsScreen(l = 0, source = activeSource) {
         ' | Cleveland Museum of Art | CC0';
     }
 
-    if (!coverUrl) return;
+    if (!coverUrl) return null;
 
     const img = document.createElement('img');
     img.className = 'song-cover-image';
@@ -185,6 +211,7 @@ export async function songsScreen(l = 0, source = activeSource) {
 
     container.append(img);
     img.src = coverUrl;
+    return coverUrl;
   }
 
   function select(track) {
@@ -248,8 +275,6 @@ export async function songsScreen(l = 0, source = activeSource) {
           font-size="5" letter-spacing="2"
           opacity=".7">RIFF / GAME</text>
       </svg>`;
-    attachCover(artwork, track);
-
     const menu = document.getElementById('menu');
     let ambient = menu.querySelector('.song-ambient');
 
@@ -267,9 +292,10 @@ export async function songsScreen(l = 0, source = activeSource) {
     layer.style.backgroundColor = `hsl(${hue}, 40%, 25%)`;
     ambient.append(layer);
 
-    const cover = artwork.querySelector('img');
+    detail.append(artwork);
 
-    if (cover) {
+    attachCover(artwork, track).then(coverUrl => {
+      if (!coverUrl || !layer.isConnected) return;
       const background = document.createElement('img');
       background.alt = '';
       background.referrerPolicy = 'no-referrer';
@@ -277,9 +303,8 @@ export async function songsScreen(l = 0, source = activeSource) {
         background.classList.add('visible');
       }, { once: true });
       layer.append(background);
-      background.src = cover.src;
-    }
-    detail.append(artwork);
+      background.src = coverUrl;
+    });
 
     if (!track) {
       detail.append(
@@ -294,12 +319,13 @@ export async function songsScreen(l = 0, source = activeSource) {
       element('p', 'song-artist', track.artist)
     );
 
+    const best = getBest(track.scoreKey);
     const stats = element('div', 'song-stats');
 
     for (const [label, value] of [
       ['Tempo', track.bpm],
       ['Duration', track.duration],
-      ['Difficulty', LEVELS[l][0]]
+      ['Best score', best ? `${best.score} (${best.grade})` : '–']
     ]) {
       const stat = element('div', 'song-stat');
       stat.append(
@@ -373,7 +399,7 @@ export async function songsScreen(l = 0, source = activeSource) {
     const query = search.value.trim().toLowerCase();
 
     const matches = source === 'online'
-      ? tracks
+      ? [...tracks]
       : tracks.filter(track =>
           track.label.toLowerCase().includes(query)
         );
@@ -402,9 +428,9 @@ export async function songsScreen(l = 0, source = activeSource) {
         case 'artist':
           return a.artist.localeCompare(b.artist);
         case 'shortest':
-          return a.durationSec - b.durationSec;
+          return (a.durationSec ?? 0) - (b.durationSec ?? 0);
         case 'longest':
-          return b.durationSec - a.durationSec;
+          return (b.durationSec ?? 0) - (a.durationSec ?? 0);
         default:
           return relevance(b) - relevance(a);
       }
@@ -431,18 +457,49 @@ export async function songsScreen(l = 0, source = activeSource) {
 
       attachCover(thumb, track);
       b.append(thumb, text);
+
+      const best = getBest(track.scoreKey);
+      if (best) {
+        const badge = element('span', 'song-grade', best.grade);
+        badge.dataset.grade = best.grade;
+        badge.setAttribute('aria-hidden', 'true');
+        b.append(badge);
+      }
       list.append(b);
     }
 
     if (!matches.length) {
       list.append(element('p', 'song-empty',
-        query ? 'No matching tracks.' : 'No songs available.'
+        query ? 'No matching tracks.'
+          : source === 'library' ? 'No songs in the library for this difficulty yet.'
+          : 'No songs available.'
       ));
     }
 
     select(matches.find(track => track.id === (selected?.id ?? memory.id))
       ?? matches[0] ?? null);
   }
+
+  // Šipky procházejí seznam, Enter spustí vybranou skladbu
+  list.addEventListener('keydown', e => {
+    const entries = [...list.querySelectorAll('.song-entry:not(.song-ghost)')];
+    const at = entries.indexOf(document.activeElement);
+    if (at < 0) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = entries[at + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (next) { next.focus(); next.click() }
+    } else if (e.key === 'Enter' && entries[at].dataset.id === selected?.id) {
+      e.preventDefault();
+      selected.action();
+    }
+  });
+
+  sorting.addEventListener('change', () => {
+    memory.sorting = sorting.value;
+    render();
+  });
 
   search.addEventListener('input', () => {
     memory.query = search.value;
@@ -506,16 +563,15 @@ export async function songsScreen(l = 0, source = activeSource) {
         tracks = [...new Map(
           resolvedTracks.map(track => [track.id, track])
         ).values()].map(track => {
-          const seconds = Math.floor(track.durationSec);
-
           return {
             ...track,
+            scoreKey: `${track.id}:${l}`,
             label: `${track.artist ?? 'Unknown artist'} - ${track.title}`,
             artist: track.artist ?? 'Unknown artist',
             bpm: track.bpm === null
               ? 'Unknown'
               : `${track.bpm} BPM`,
-            duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+            duration: clock(track.durationSec),
             description: 'Ready to play. Notes and BPM are generated automatically.',
             actionLabel: 'Play',
             action: () => go('onlinePlayback', track, l, returnToSongs)
@@ -559,11 +615,6 @@ export async function songsScreen(l = 0, source = activeSource) {
     genre.addEventListener('change', updateFilters);
     provider.addEventListener('change', updateFilters);
 
-    sorting.addEventListener('change', () => {
-      memory.sorting = sorting.value;
-      render();
-    });
-
     await loadOnline();
     return;
 
@@ -586,17 +637,27 @@ export async function songsScreen(l = 0, source = activeSource) {
   } else if (source === 'game') {
     tracks = LEVEL_SONGS[l].split(',').map((title, index) => {
       const style = SONG_STYLES[index % 3][0];
+      const notes = compose(l, index);
+      const tempo = LEVELS[l][1];
+      const durationSec = notes.reduce((sum, n) => sum + n.len, 0) * 30 / tempo;
+      const scoreKey = `game:${l}:${index}`;
 
       return {
         id: `game-${index}`,
         label: `${title} (${style})`,
         title,
         artist: `RIFF Originals / ${style}`,
-        bpm: `${LEVELS[l][1]} BPM`,
-        duration: 'Generated',
-        description: 'Original generated track. No audio file required.',
+        genres: [style],
+        scoreKey,
+        bpm: `${tempo} BPM`,
+        durationSec,
+        duration: clock(durationSec),
+        description: 'RIFF original with drums and bass. You play the guitar.',
         actionLabel: 'Play',
-        action: () => playSong(compose(l, index), LEVELS[l][1])
+        action: () => playSong(notes, tempo, {
+          title, key: scoreKey, bpm: tempo,
+          style: style[0].toUpperCase() + style.slice(1)
+        })
       };
     });
   } else {
@@ -618,15 +679,15 @@ export async function songsScreen(l = 0, source = activeSource) {
     }
 
     tracks = res.songs.map(song => {
-      const seconds = Math.floor(song.durationSec);
-
       return {
         id: song.id,
+        scoreKey: `song:${song.id}`,
+        durationSec: song.durationSec,
         label: songLabel(song),
         title: song.title ?? 'Unknown title',
         artist: song.artist ?? 'Unknown artist',
         bpm: song.bpm === null ? 'Unknown' : `${song.bpm} BPM`,
-        duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+        duration: clock(song.durationSec),
         description: song.bpmSource === 'estimated'
           ? 'Tempo is estimated.'
           : 'Available in your library.',
@@ -646,7 +707,7 @@ export async function bundledScreen(id, l) {
   try {
     const { meta, buf, list } = await loadSong(id);
     if (revision !== navigationRevision()) return;
-    playOptions({ title: songLabel(meta), buf, list, back, offsetSec: meta.offsetSec });
+    playOptions({ title: songLabel(meta), buf, list, back, offsetSec: meta.offsetSec, scoreKey: `song:${id}` });
   } catch (e) {
     if (revision !== navigationRevision()) return;
     console.warn('[songs]', id, e.message);

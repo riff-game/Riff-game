@@ -3,7 +3,7 @@
 header {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr auto auto;
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
@@ -31,11 +31,25 @@ header {
   text-align: center;
 }
 
-#stop {
+#stop,
+#pause {
   min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
   font-size: .85rem;
   font-weight: 650;
   transition: background .2s, border-color .2s;
+}
+
+#pause:disabled {
+  display: none;
+}
+
+#pause:hover {
+  background: var(--surface-hover);
 }
 
 #stop:not(:disabled):hover {
@@ -51,7 +65,7 @@ header {
   background: #17141f;
 }
 
-#stage:has(#menu[hidden]) {
+#stage:has(#menu:is([hidden], [data-screen="pause"])) {
   box-shadow: 0 0 100px #00000055;
   border-inline: 1px solid #ffffff0d;
 }
@@ -63,7 +77,7 @@ canvas {
   touch-action: none;
 }
 
-body:has(#menu[hidden]) {
+body:has(#menu:is([hidden], [data-screen="pause"])) {
   background:
     radial-gradient(ellipse at 50% 30%, #30233e, transparent 70%),
     #111019;
@@ -74,6 +88,11 @@ body:has(#menu[hidden]) {
     min-height: 62px;
     padding: 10px 12px;
     gap: 8px;
+  }
+
+  #stop,
+  #pause {
+    padding: 6px 10px;
   }
 
   #stage:has(#menu[hidden]) {

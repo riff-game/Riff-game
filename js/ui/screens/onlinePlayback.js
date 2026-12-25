@@ -40,6 +40,7 @@ export async function onlinePlaybackScreen(
       buf: result.buf,
       list: result.list,
       credits: track,
+      scoreKey: `${track.id}:${level}`,
       back
     });
   } catch (error) {
