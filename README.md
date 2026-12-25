@@ -1,7 +1,7 @@
 # Riff Game
 
 Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** nebo dotykem na strunu.
-Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby s křížky a béčky. Zvuk kytary se ladí v racku (zesilovač, reprobox, pedály). Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
+Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby s křížky a béčky. Zvuk kytary se ladí v racku (zesilovač, reprobox, pedály). Hrát se dá i ve dvou: online přes odkaz, nebo na jednom zařízení. Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
 
 Projekt je statická webová aplikace bez buildu. Používá nativní ES moduly. Jediná knihovna je Three.js, přibalená ve `vendor/`.
 
@@ -19,18 +19,26 @@ python3 -m http.server 8000
 # otevřít http://localhost:8000
 ```
 
-Nasazení: jakýkoli statický hosting (např. GitHub Pages) ze kořene repozitáře. Žádný build krok není potřeba.
+S online místnostmi (vyžaduje Node.js):
+
+```bash
+npx wrangler dev
+# otevřít http://localhost:8787
+```
+
+Nasazení: Cloudflare Workers podle `wrangler.jsonc`, automaticky po každém commitu do `main`. Co se na web nenahrává, určuje `.assetsignore`. Hra bez online místností funguje na jakémkoli statickém hostingu (např. GitHub Pages). Žádný build krok není potřeba.
 
 ## Ovládání
 
 | Klávesa | Akce |
 |---|---|
 | `A` `S` `D` `F` `G` / dotyk | zahrát strunu |
+| `H` `J` `K` `L` `;` | struny druhého hráče v duelu na jednom zařízení (na české klávesnici je místo `;` klávesa `ů`) |
 | držet `↑` / `↓` | při nahrávání a v racku křížek ♯ / béčko ♭ |
 | `Esc` | ve hře pauza a pokračování, v menu zpět |
 | `↑` `↓` `Enter` | procházení a spuštění skladby v seznamu |
 
-Hra se sama pozastaví, když se skryje záložka prohlížeče.
+Hra se sama pozastaví, když se skryje záložka prohlížeče. Online duel pozastavit nejde, soupeři skladba běží dál.
 
 ## Struktura projektu
 
@@ -55,10 +63,15 @@ js/
   audio/strings.js      syntéza struny a přehrání jednoho tónu (riff)
   audio/drums.js        bicí
   audio/backing.js      doprovod herních skladeb (odpočet, bicí, basa)
+  audio/lobby.js        hudba do menu (hotová smyčka assets/music/lobby.mp3)
   audio/processing.js   potlačení vokálů, rozdělení stereo kanálů
   audio/analysis.js     odhad not z nahrávky (detekce nástupů a výšky)
   game/compose.js       generování herních skladeb (deterministické podle úrovně)
   game/notes.js         přiřazení strun (laneOf), spojení nahraných částí (joinClips)
+  game/gameSongs.js     noty a údaje herní skladby podle úrovně a pořadí
+  game/player.js        stav jednoho hráče ve skladbě
+  game/protocol.js      zprávy online duelu a jejich kontrola (společné se serverem)
+  game/online.js        spojení s místností, společný čas, odesílání skóre
   game/session.js       příprava zvuku, start (play), pauza, stop (halt), miss, guitar
   game/clock.js         herní čas včetně nastaveného posunu (songNow)
   game/scores.js        známky, násobič a osobní rekordy
@@ -66,6 +79,8 @@ js/
   ui/hud.js             skóre, combo, krátká zpětná vazba
   ui/overlay.js         násobič, průběh, hodnocení zásahu, odpočet, panel nahrávání
   ui/menu.js            vykreslení překryvného menu (show)
+  ui/songPicker.js      výběr skladby pro duel
+  ui/keyLabels.js       popisky kláves druhého hráče podle rozložení klávesnice
   ui/posters.js         plakáty skladeb (SVG, vzhled určuje název)
   ui/render.js          herní smyčka: propásnuté noty, konec skladby, volba pohledu
   ui/stage/stage.js     3D pohled: kamera, světla, záře, přizpůsobení kvality
@@ -81,17 +96,21 @@ js/
   ui/screens/customSong.js   vlastní soubor, ruční stemy, automatické rozdělení
   ui/screens/results.js      výsledková obrazovka (finish)
   ui/screens/songs.js        výběr skladby: herní, známé, knihovna, online
+  ui/screens/duel.js         multiplayer: rozcestník, jedno zařízení, online místnost
+  ui/screens/duelResults.js  výsledek duelu
   ui/screens/rack.js         kytarový rack s knoflíky
   ui/screens/pause.js        pauza a pokračování s odpočtem
   ui/screens/settings.js     nastavení
   ui/playOptions.js          společné volby přehrávání (vlastní soubor i bundlovaná skladba)
   songs/schema.js            pravidla katalogu: metadata, noty, offset, index (čisté funkce)
   songs/catalog.js           načítání katalogu v prohlížeči (metadata při výpisu, audio při výběru)
+worker/index.js              server online místností (Cloudflare Durable Object)
 vendor/three/                Three.js (MIT), viz sekce Grafika
 assets/                      písma (OFL, Apache 2.0), textury (CC0) a ikony, licence jsou u souborů
 songs/                       katalog skladeb (index.json, library/<id>/) – viz songs/README.md
 tools/
   add-song.mjs               přidání skladby z audio souboru (metadata, noty, manifest)
+  lobby-music.js, .html      složení hudby do menu a její vykreslení do WAV
   lib/bpm.mjs                odhad tempa z nástupů (offline)
 tests/                       viz sekce Testy
 ```
@@ -120,6 +139,7 @@ Obrazovky se nevolají přímo. Každá se registruje v `ui/screens/routes.js` p
 | `pause`, `settings` | pauza (`pause.js`) a nastavení (`settings.js`) |
 | `own`, `editor`, `part` | vlastní skladba (`ownSong.js`) |
 | `rack` | kytarový rack (`rack.js`) |
+| `duel`, `localDuel`, `room` | multiplayer (`duel.js`) |
 | `upload`, `hit` | nahrání souboru a uložené nahrávky (`customSong.js`) |
 
 Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu v grafu importů nejsou cykly.
@@ -130,13 +150,27 @@ Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu
 - Smyčka `ui/render.js` každý snímek předá pohledu noty a herní čas `songNow()` a volá `finish()` po `state.end`. `songNow()` je čas AudioContextu posunutý o nastavenou latenci; stejný čas používá i vyhodnocení zásahu.
 - Pauza uspí AudioContext. Tím se zastaví zvuk i noty najednou a po pokračování zůstanou synchronní.
 
+### Duel
+- Hráčem 1 je vždy `state`. Soupeř je v `state.duel.rival` a má stejná pole (`resetPlayer`). `press(lane, player)` a `miss(player)` berou hráče jako druhý argument.
+- Hrají se jen herní skladby. `gameSong(level, index)` dá oběma stejné noty, po síti se proto posílají jen dvě čísla.
+- Online: každá místnost je jeden Durable Object. Drží vybranou skladbu, připravenost a přeposílá skóre. Prázdná se po 15 minutách smaže.
+- Společný začátek určí server. Klient si z několika zpráv `ping` spočítá posun svých hodin a podle něj nastaví `t0`.
+- Skóre počítá prohlížeč hráče a server mu věří. Pro hru s kamarádem to stačí, veřejný žebříček by na tom stát nemohl.
+
+### Hudba do menu
+Skladba je zapsaná v `tools/lobby-music.js`. Po změně otevřete `tools/lobby-music.html` přes lokální server, uložte WAV a převeďte ho:
+
+```bash
+ffmpeg -i lobby.wav -codec:a libmp3lame -b:a 112k -map_metadata -1 assets/music/lobby.mp3
+```
+
 ### Kytarový rack a VST
 - Rack je jeden pro všechny syntetizované kytary ve hře. Rozsahy a předvolby jsou v `config.js` (`RACK_LIMITS`, `RACK_PRESETS`), převod na uzly Web Audio v `audio/amp.js`.
 - Styl vlastní skladby přepne i zvuk, ale jen dokud si hráč rack sám neupravil.
 - Prohlížeč neumí spustit VST pluginy. Vlastní skladbu lze proto exportovat do MIDI a přehrát přes ně v DAW.
 
 ### Grafika
-- Pohledy `stage/stage.js` a `flat.js` mají stejné rozhraní: `render(snímek)`, `hit`, `miss`, `ignite`, `laneAt(x)`. Herní logika je jen v `render.js`.
+- Pohledy `stage/stage.js` a `flat.js` mají stejné rozhraní: `render(snímek)`, `hit`, `miss`, `ignite`, `laneAt(x)`, `centerOf(hráč)`. V duelu kreslí dva hmatníky a `laneAt` vrací 0–9. Herní logika je jen v `render.js`.
 - Plochý pohled se použije, když prohlížeč nemá WebGL 2 nebo ho kreslí procesor. Kvalita **High** v nastavení 3D vynutí.
 - Kvalita **Auto** při pomalém kreslení postupně sníží rozlišení a vypne záři.
 - `vendor/three/three.min.js` obsahuje jen použité části Three.js, jejich seznam je ve `vendor/three/entry.js`. Po změně seznamu se soubor vytvoří znovu (jen při údržbě, aplikace build nepotřebuje), první řádek s verzí a licencí je potřeba zachovat:
@@ -180,6 +214,8 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/check_imports.mjs` | existence importovaných souborů a exportů, cykly v grafu importů | `node tests/check_imports.mjs` |
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/accidentals_test.mjs` | křížky a béčka, předvolby racku, zápis MIDI | `node tests/accidentals_test.mjs` |
+| `tests/duel_test.mjs` | zprávy online duelu, kódy místností, stejné skladby na obou stranách | `node tests/duel_test.mjs` |
+| `tests/e2e/room_server.mjs` | server místností přes skutečná spojení: vstup, plná místnost, start, skóre, návrat po výpadku, neveřejné soubory | `npx wrangler dev`, ve druhém okně `node tests/e2e/room_server.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
 | `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, klepání na struny ve 3D i plochém pohledu, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
 | `tests/songs_schema.mjs` | pravidla katalogu: id, cesty, metadata, rozsahy not, duplicity, `offsetSec` v obou směrech (21 testů) | `node tests/songs_schema.mjs` |

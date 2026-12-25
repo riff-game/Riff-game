@@ -1,14 +1,17 @@
 // Vstupní bod: registrace obrazovek, propojení ovládání (klávesnice, dotyk, Pause, Stop) a herní smyčka
 import { $ } from './utils/dom.js';
 import { state } from './core/state.js';
-import { KEYS } from './config.js';
+import { KEYS, RIVAL_KEYS } from './config.js';
 import { go } from './ui/navigation.js';
 import './ui/screens/routes.js'; // registruje všechny obrazovky (musí být před go)
 import { press } from './game/input.js';
 import { stopRec } from './ui/screens/ownSong.js';
 import { finish } from './ui/screens/results.js';
 import { continueSong } from './ui/screens/pause.js';
-import { startView, laneAt } from './ui/render.js';
+import { unlockMusic, lobbyMusic } from './audio/lobby.js';
+import { CODE_PATTERN } from './game/protocol.js';
+import { readKeyLabels } from './ui/keyLabels.js';
+import { startView, touch } from './ui/render.js';
 
 $('stop').onclick = () => {
   if (state.rec) stopRec();
@@ -17,6 +20,7 @@ $('stop').onclick = () => {
 
 // Běžící hra -> pauza; pauza (menu nebo odpočet) -> pokračování, resp. zpět do pauzy
 function togglePause() {
+  if (state.duel?.online && !$('menu').hidden) { $('menu').hidden = true; return }
   if (state.paused && !state.resumeAt) continueSong();
   else go('pause');
 }
@@ -38,6 +42,8 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const i = KEYS.indexOf(e.code);
   if (i >= 0 && !e.repeat) press(i);
+  const j = RIVAL_KEYS.indexOf(e.code);
+  if (j >= 0 && !e.repeat && state.playing && state.duel && !state.duel.online) press(j, state.duel.rival);
 });
 
 // Při nahrávání a brnkání drží ↑ křížek a ↓ béčko
@@ -72,12 +78,17 @@ for (const button of document.querySelectorAll('[data-acc]')) {
   button.addEventListener('click', e => { if (!e.detail) state.accidental = state.accidental === acc ? 0 : acc }); // klávesnice
 }
 
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockMusic, { capture: true });
+
 // Skrytá záložka nekreslí noty, ale zvuk by běžel dál
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state.playing && (!state.paused || state.resumeAt)) go('pause');
+  if (document.hidden) lobbyMusic(false);
+  if (document.hidden && state.playing && !state.duel?.online && (!state.paused || state.resumeAt)) go('pause');
 });
 
-$('c').addEventListener('pointerdown', e => press(laneAt(e.clientX)));
+$('c').addEventListener('pointerdown', e => press(...touch(e.clientX)));
 
-go('home');
+readKeyLabels();
+const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
+if (CODE_PATTERN.test(invite)) go('room', invite); else go('home');
 startView();

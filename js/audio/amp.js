@@ -8,35 +8,45 @@ const OUTPUT = .3;
 // Reproboxy 1×12, 2×12, 4×12: [dolní mez, rezonance (Hz, dB), výřez středů (dB), prezence (Hz, dB), horní mez]
 const CABS = [[110, 160, 2, -1, 2400, 4, 4600], [90, 130, 3, -3, 2800, 4, 5000], [75, 105, 5, -4, 3200, 5, 4700]];
 
-let nodes = null, reverbSize = -1;
+let live = null; // řetězec běžící hry
 
-export function filter(type, f, q, gain) {
-  const b = state.ac.createBiquadFilter();
+export const filter = biquad;
+
+function biquad(type, f, q, gain, ac = state.ac) {
+  const b = ac.createBiquadFilter();
   b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain || 0;
   return b;
 }
 
-function shaper(drive, bias) {
-  const s = state.ac.createWaveShaper(), curve = new Float32Array(2048);
+function shaperOf(ac, drive, bias) {
+  const s = ac.createWaveShaper(), curve = new Float32Array(2048);
   for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(drive * (i / 1023.5 - 1) + bias) - Math.tanh(bias);
   s.curve = curve; s.oversample = '4x';
   return s;
 }
 
-const gain = (value = 1) => { const g = state.ac.createGain(); g.gain.value = value; return g };
+const gainOf = (ac, value) => { const g = ac.createGain(); g.gain.value = value; return g };
 const chain = (...list) => { list.reduce((a, b) => { a.connect(b); return b }); return list.at(-1) };
 
 export function buildAmp() {
-  const ac = state.ac;
-  if (nodes?.lfoRunning) nodes.lfo.stop();
-  const n = nodes = {};
-  reverbSize = -1;
-  state.amp = gain(.7);
+  live?.stop();
+  live = createAmp(state.ac, state.out, rack);
+  state.amp = live.input;
+}
+
+// Přenese hodnoty racku do běžícího řetězce
+export function updateAmp() { live?.update() }
+
+// Postaví řetězec v kontextu ac podle hodnot r (tvar jako RACK_PRESETS)
+export function createAmp(ac, out, r) {
+  const gain = (value = 1) => gainOf(ac, value), shaper = (...a) => shaperOf(ac, ...a), filter = (type, f, q, g) => biquad(type, f, q, g, ac);
+  const n = {}, input = gain(.7);
+  let reverbSize = -1, lfoRunning = false;
 
   // Overdrive: ořízne basy, zkreslí středy; čistá cesta vede kolem
   n.dry = gain(); n.push = gain(); n.tone = filter('lowpass', 3000, .6); n.level = gain();
   const guitarIn = filter('highpass', 90, .7), ampIn = gain();
-  state.amp.connect(guitarIn);
+  input.connect(guitarIn);
   chain(guitarIn, n.dry, ampIn);
   chain(guitarIn, filter('highpass', 420, .6), n.push, shaper(1, .25), n.tone, n.level, ampIn);
 
@@ -66,8 +76,41 @@ export function buildAmp() {
   n.room = ac.createConvolver(); n.reverbMix = gain();
   const limit = ac.createWaveShaper();
   limit.curve = Float32Array.from({ length: 2048 }, (_, i) => softLimit(i / 1023.5 - 1));
-  withDelay.connect(limit); chain(withDelay, n.room, n.reverbMix, limit, state.out);
-  updateAmp(true);
+  withDelay.connect(limit); chain(withDelay, n.room, n.reverbMix, limit, out);
+
+  function update(immediate = false) {
+    const now = ac.currentTime;
+    const set = (param, value) => { immediate ? param.value = value : param.setTargetAtTime(value, now, SMOOTH) };
+    const db = (knob, range) => (knob - 5) / 5 * range;
+
+    set(n.dry.gain, r.driveOn ? .25 : 1);
+    set(n.push.gain, 1.5 * 1.42 ** r.drive);
+    set(n.tone.frequency, 900 * 1.24 ** r.driveTone);
+    set(n.level.gain, r.driveOn ? r.driveLevel / 10 : 0);
+
+    set(n.gain.gain, .6 * 1.48 ** r.gain);
+    set(n.power.gain, 1.6);
+    set(n.bass.gain, db(r.bass, 9)); set(n.mid.gain, db(r.mid, 9)); set(n.treble.gain, db(r.treble, 10));
+    set(n.presence.gain, db(r.presence, 7));
+    set(n.master.gain, OUTPUT * (r.master / 5) ** 1.5 * makeup(r));
+
+    const [low, bodyHz, body, scoop, edgeHz, edge, top] = CABS[r.cab];
+    set(n.cabLow.frequency, low); set(n.cabBody.frequency, bodyHz); set(n.cabBody.gain, body); set(n.cabScoop.gain, scoop);
+    set(n.cabEdge.frequency, edgeHz); set(n.cabEdge.gain, edge); set(n.cabTop.frequency, top); set(n.cabTop2.frequency, top);
+
+    if (r.chorusOn && !lfoRunning) { n.lfo.start(); lfoRunning = true }
+    set(n.lfo.frequency, .2 + r.chorusRate * .5);
+    set(n.depth.gain, r.chorusDepth * .0006); set(n.chorusMix.gain, r.chorusOn ? .8 : 0);
+
+    set(n.echo.delayTime, delayMs(r.delayTime) / 1000);
+    set(n.repeats.gain, r.delayRepeats * .085); set(n.delayMix.gain, r.delayOn ? r.delayMix / 10 : 0);
+
+    if (r.reverbOn && r.reverbSize !== reverbSize) { n.room.buffer = roomImpulse(ac, r.reverbSize); reverbSize = r.reverbSize }
+    set(n.reverbMix.gain, r.reverbOn ? r.reverbMix / 10 : 0);
+  }
+
+  update(true);
+  return { input, update, stop() { if (lfoRunning) n.lfo.stop() } };
 }
 
 // Do 0,6 nechá signál být, výš ho plynule zastaví pod 0,95, ať je rack jakkoli vytočený
@@ -77,8 +120,8 @@ function softLimit(x) {
 }
 
 // Dozvuk: šum s exponenciálním dozníváním, size 0–10 = 0,4–4 s
-function roomImpulse(size) {
-  const ac = state.ac, seconds = .4 + size * .36, length = Math.round(ac.sampleRate * seconds);
+function roomImpulse(ac, size) {
+  const seconds = .4 + size * .36, length = Math.round(ac.sampleRate * seconds);
   const ir = ac.createBuffer(2, length, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
@@ -90,39 +133,6 @@ function roomImpulse(size) {
     }
   }
   return ir;
-}
-
-// Přenese hodnoty racku do běžícího řetězce
-export function updateAmp(immediate = false) {
-  if (!nodes) return;
-  const n = nodes, r = rack, now = state.ac.currentTime;
-  const set = (param, value) => { immediate ? param.value = value : param.setTargetAtTime(value, now, SMOOTH) };
-  const db = (knob, range) => (knob - 5) / 5 * range;
-
-  set(n.dry.gain, r.driveOn ? .25 : 1);
-  set(n.push.gain, 1.5 * 1.42 ** r.drive);
-  set(n.tone.frequency, 900 * 1.24 ** r.driveTone);
-  set(n.level.gain, r.driveOn ? r.driveLevel / 10 : 0);
-
-  set(n.gain.gain, .6 * 1.48 ** r.gain);
-  set(n.power.gain, 1.6);
-  set(n.bass.gain, db(r.bass, 9)); set(n.mid.gain, db(r.mid, 9)); set(n.treble.gain, db(r.treble, 10));
-  set(n.presence.gain, db(r.presence, 7));
-  set(n.master.gain, OUTPUT * (r.master / 5) ** 1.5 * makeup(r));
-
-  const [low, bodyHz, body, scoop, edgeHz, edge, top] = CABS[r.cab];
-  set(n.cabLow.frequency, low); set(n.cabBody.frequency, bodyHz); set(n.cabBody.gain, body); set(n.cabScoop.gain, scoop);
-  set(n.cabEdge.frequency, edgeHz); set(n.cabEdge.gain, edge); set(n.cabTop.frequency, top); set(n.cabTop2.frequency, top);
-
-  if (r.chorusOn && !n.lfoRunning) { n.lfo.start(); n.lfoRunning = true }
-  set(n.lfo.frequency, .2 + r.chorusRate * .5);
-  set(n.depth.gain, r.chorusDepth * .0006); set(n.chorusMix.gain, r.chorusOn ? .8 : 0);
-
-  set(n.echo.delayTime, delayMs(r.delayTime) / 1000);
-  set(n.repeats.gain, r.delayRepeats * .085); set(n.delayMix.gain, r.delayOn ? r.delayMix / 10 : 0);
-
-  if (r.reverbOn && r.reverbSize !== reverbSize) { n.room.buffer = roomImpulse(r.reverbSize); reverbSize = r.reverbSize }
-  set(n.reverbMix.gain, r.reverbOn ? r.reverbMix / 10 : 0);
 }
 
 // Vyrovnání hlasitosti: při malém zkreslení je zvuk tišší (křivky odpovídají měření úrovně v dB)

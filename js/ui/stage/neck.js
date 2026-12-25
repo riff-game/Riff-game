@@ -1,6 +1,6 @@
 // Hmatník: dřevo, pražce, struny, tlačítka strun a noty
 import * as T from '../../../vendor/three/three.min.js';
-import { LANE_COUNT, LANE_COLORS, LANE_LABELS } from '../../config.js';
+import { LANE_COUNT, LANE_COLORS } from '../../config.js';
 import { accidentalSign } from '../../game/notes.js';
 import { letterTexture, signTexture } from './textures.js';
 
@@ -15,7 +15,7 @@ export const laneX = lane => (lane - (LANE_COUNT - 1) / 2) * LANE_WIDTH;
 const chrome = (color = '#d8d2c8', roughness = .22) =>
   new T.MeshStandardMaterial({ color, metalness: 1, roughness });
 
-export function createNeck(texture) {
+export function createNeck(texture, labels) {
   const group = new T.Group();
   const add = (geometry, material, x, y, z) => {
     const m = new T.Mesh(geometry, material);
@@ -66,7 +66,7 @@ export function createNeck(texture) {
     add(ring, chrome('#efe9dd', .12), x, .15, 0);
     const material = new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .12, roughness: .35 });
     const top = add(cap, material, x, .2, 0);
-    const label = new T.Mesh(new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ map: letterTexture(LANE_LABELS[i]), transparent: true, depthWrite: false }));
+    const label = new T.Mesh(new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ map: letterTexture(labels[i]), transparent: true, depthWrite: false }));
     label.rotation.x = -Math.PI / 2; label.position.y = .105;
     top.add(label);
     return { top, material };

@@ -5,9 +5,11 @@ import { go, hasSongSelection } from '../navigation.js';
 import { halt, play } from '../../game/session.js';
 import { gradeOf, getBest, saveBest } from '../../game/scores.js';
 import { show } from '../menu.js';
+import { duelResults } from './duelResults.js';
 
 export function finish() {
   halt();
+  if (state.duel) { duelResults(); return }
 
   const total = state.notes.length;
   const hits = state.hits;

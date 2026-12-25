@@ -70,15 +70,32 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud-buttons button:active { transform: translateY(2px); }
 .hud-buttons button:disabled { display: none; }
 
-#judge, #count, #song-title, #rec-hint { position: absolute; left: 0; right: 0; text-align: center; }
-#judge { bottom: 2.5vh; font: 400 clamp(1.5rem, 4.4vh, 2.5rem)/1 var(--display); color: var(--paper); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; animation: judge .52s both; }
-#judge[data-kind="Perfect!"] { color: var(--amber); }
-#judge[data-kind="Miss"] { color: #a39480; }
+.judge, #count, #song-title, #rec-hint { position: absolute; left: 0; right: 0; text-align: center; }
+.judge { bottom: 2.5vh; font: 400 clamp(1.5rem, 4.4vh, 2.5rem)/1 var(--display); color: var(--paper); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; animation: judge .52s both; }
+.judge[data-kind="Perfect!"] { color: var(--amber); }
+.judge[data-kind="Miss"] { color: #a39480; }
 @keyframes judge { 0% { transform: scale(1.35) rotate(-3deg); } 18% { transform: scale(1) rotate(-3deg); } 75% { opacity: 1; } 100% { opacity: 0; transform: rotate(-3deg); } }
 #count { top: 34vh; font: 400 clamp(6rem, 24vh, 13rem)/1 var(--display); color: var(--paper); -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; }
 #song-title { top: 24vh; padding: 0 16px; font: 400 clamp(1.5rem, 5vh, 2.8rem)/1.1 var(--marker); text-shadow: 0 3px 0 var(--ink), 0 0 24px #000; }
 #rec-hint { top: 30vh; padding: 0 20px; font: 400 clamp(1.2rem, 3.4vh, 1.9rem)/1.3 var(--marker); text-shadow: 0 2px 0 var(--ink), 0 0 20px #000; }
 [data-mode="play"] #rec-hint { display: none; }
+
+/* Duel: tabule se skóre obou hráčů a páskou, která se přetahuje k vedoucímu */
+#versus { position: absolute; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: 8px 26px; width: min(520px, 44vw); padding: 14px 22px 16px; background: var(--tolex); border: 3px solid #000; outline: 2px solid var(--paper-shade); outline-offset: -9px; box-shadow: 0 14px 30px #000a; }
+#versus[hidden] { display: none; }
+.versus-side { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; }
+.versus-side + .tug + .versus-side { text-align: right; grid-template-columns: 1fr auto; }
+.versus-side small { grid-column: 1 / -1; font-size: 1.05rem; line-height: 1; color: var(--teal); }
+.tug + .versus-side small { color: #ff8a5c; }
+.versus-side b { font: 400 1.9rem/1 var(--display); color: var(--paper); }
+.tug + .versus-side b { grid-area: 2 / 2; }
+.versus-side span { min-height: 1.2em; font-size: 1.05rem; color: var(--paper-shade); white-space: nowrap; }
+.tug { order: 1; grid-column: 1 / -1; position: relative; height: 12px; border: 2px solid #000; background: linear-gradient(90deg, var(--teal) 50%, #d9431f 50%); overflow: hidden; }
+#tug { position: absolute; inset: 0; transition: transform .25s ease-out; background: linear-gradient(90deg, var(--teal) 50%, #d9431f 50%); }
+#tug::before, #tug::after { content: ""; position: absolute; top: 0; bottom: 0; width: 100%; }
+#tug::before { right: 100%; background: var(--teal); }
+#tug::after { left: 100%; background: #d9431f; }
+[data-duel="local"] :is(.score-plate, .combo-plate) { display: none; }
 
 /* Na úzkém displeji jsou panely nahoře, aby nezakrývaly struny */
 @media (max-width: 1080px), (max-height: 560px) {
@@ -94,3 +111,17 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   .hud-buttons button { padding: 6px 10px; font-size: 1rem; }
 }
 @media (max-width: 460px) { .score-plate { width: 104px; } .combo-plate { left: 120px; gap: 9px; } }
+@media (max-width: 1080px), (max-height: 560px) {
+  [data-duel="online"] :is(.score-plate, .combo-plate) { display: none; }
+  #versus { left: 10px; transform: none; width: min(420px, 100vw - 190px); padding: 9px 13px 11px; gap: 5px 14px; outline-offset: -6px; }
+  .versus-side b { font-size: 1.25rem; }
+  .versus-side small, .versus-side span { font-size: .95rem; }
+  .tug { height: 9px; }
+  [data-duel="online"] #versus { width: min(420px, 100vw - 96px); }
+}
+@media (max-width: 460px) {
+  [data-duel="local"] .hud-buttons { top: calc(max(20px, env(safe-area-inset-top)) + 88px); }
+  [data-duel="local"] #versus { width: calc(100vw - 20px); }
+  [data-duel="local"] .judge { font-size: 1.3rem; }
+}
+@media (max-height: 560px) { [data-duel] #versus { width: 300px; } }

@@ -2,11 +2,13 @@
 import { state } from '../core/state.js';
 import { STYLE_PRESETS } from '../config.js';
 
-export function tone(t, f1, f2, len, vol, type) {
-  const o = state.ac.createOscillator(), v = state.ac.createGain();
+// to: kam hrát, {ac, out}
+export function tone(t, f1, f2, len, vol, type, to = state) {
+  if (t < to.ac.currentTime) return; // opožděný start online duelu: co už mělo zaznít, se přeskočí
+  const o = to.ac.createOscillator(), v = to.ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
   v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + len);
-  o.connect(v).connect(state.out); o.start(t); o.stop(t + len);
+  o.connect(v).connect(to.out); o.start(t); o.stop(t + len);
 }
 
 export function drums(from, len, st = STYLE_PRESETS[state.my.style]) {

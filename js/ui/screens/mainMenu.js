@@ -35,6 +35,9 @@ export function modesScreen() {
     ['Song Select', () => go('resumeSongs'), {
       description: 'Browse and play songs'
     }],
+    ['Multiplayer', () => go('duel'), {
+      description: 'Duel a friend online or side by side'
+    }],
     ['Create your own', () => go('own'), {
       description: 'Record your riffs'
     }],

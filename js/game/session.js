@@ -7,6 +7,7 @@ import { buildAmp, filter } from '../audio/amp.js';
 import { drums } from '../audio/drums.js';
 import { backing } from '../audio/backing.js';
 import { noVocals } from '../audio/processing.js';
+import { resetPlayer } from './player.js';
 import { laneOf } from './notes.js';
 import { hud, say } from '../ui/hud.js';
 
@@ -34,14 +35,17 @@ export function halt() {
 }
 
 // mode: 'mine' | 'inst' | 'guitar' | AudioBuffer (oddělená kytara)
-// meta: {title, key, bpm, style}; key určuje rekord, bpm a style zapnou doprovod
+// meta: {title, key, bpm, style}; key určuje rekord, bpm a style zapnou doprovod.
+// Duel navíc: duel 'local' | 'online' a startsIn() = kolik sekund zbývá do společného začátku
 export async function play(list, back, mode, credits = null, meta = null) {
   await ready();
   state.last = [list, back, mode, credits, meta];
   state.credits = credits;
   state.meta = meta;
-  state.t0 = state.ac.currentTime + START_DELAY;
-  state.notes = list.map(n => ({ ...n, t: state.t0 + n.at, done: false }));
+  state.t0 = state.ac.currentTime + (meta?.startsIn?.() ?? START_DELAY);
+  const online = meta?.duel === 'online', notes = () => list.map(n => ({ ...n, t: state.t0 + n.at, done: false }));
+  resetPlayer(state, notes());
+  state.duel = meta?.duel ? { online, rival: resetPlayer({ finished: false }, online ? [] : notes()) } : null;
   if (mode && mode.duration) {
     state.base = state.ac.createBufferSource(); state.base.buffer = back; state.base.connect(state.out); state.base.start(state.t0);
     state.src = state.ac.createBufferSource(); state.src.buffer = mode;
@@ -58,10 +62,8 @@ export async function play(list, back, mode, credits = null, meta = null) {
   const length = state.end - state.t0 - 1;
   if (mode === 'mine') drums(state.t0, length);
   else if (!back && meta?.bpm) backing(list, meta, state.t0, length);
-  state.score = state.combo = state.best = state.hits = state.perfects = state.misses = 0;
-  state.effects = []; state.text = '';
   state.playing = true; hud();
-  $('menu').hidden = true; $('stop').disabled = false; $('pause').disabled = false;
+  $('menu').hidden = true; $('stop').disabled = false; $('pause').disabled = online; // soupeři po síti skladba běží dál
 }
 
 // Pauza zmrazí čas AudioContextu, takže se zastaví zvuk i noty zároveň
@@ -93,8 +95,8 @@ export function guitar(on, len) {
   }
 }
 
-export function miss() {
-  state.combo = 0; state.misses++; say('Miss');
+export function miss(player = state) {
+  player.combo = 0; player.misses++; say('Miss', player);
   if (state.src) guitar(false);
   hud();
 }

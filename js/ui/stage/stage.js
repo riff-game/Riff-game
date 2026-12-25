@@ -4,10 +4,12 @@ import { settings } from '../../core/settings.js';
 import { createNeck, laneX, LENGTH } from './neck.js';
 import { createVenue } from './venue.js';
 import { createSparks } from './sparks.js';
-import { LANE_COUNT } from '../../config.js';
+import { rivalLabels } from '../keyLabels.js';
+import { LANE_COUNT, LANE_LABELS } from '../../config.js';
 
 const UNITS_PER_SECOND = 13;
 const HALF_NECK = 3.1;
+const DUEL_X = 3.3;          // střed hmatníku každého ze dvou hráčů
 // Kvalita: [největší hustota pixelů, záře]. Automatika při pomalém kreslení ubírá odzadu.
 const QUALITY = [[.8, false], [1, true], [1.75, true]];
 const SLOW_FRAME = .026, SAMPLE_FRAMES = 45;
@@ -15,6 +17,7 @@ const SLOW_FRAME = .026, SAMPLE_FRAMES = 45;
 const VIEWS = {
   menu: { position: [-5.5, 1.5, 5], target: [1.5, 6.3, -30], fov: 48 },
   play: { position: [0, 4.5, 4.9], target: [0, -.1, -5.4], fov: 52 },
+  duel: { position: [0, 5.6, 6.9], target: [0, -.1, -5.6], fov: 52 },
 };
 
 const SOFTWARE = /^$|swiftshader|llvmpipe|softpipe|software|basic render/i;
@@ -54,9 +57,16 @@ export function createStage(canvas) {
     return t;
   };
 
-  const neck = createNeck(texture), venue = createVenue(texture), sparks = createSparks();
-  const play = new T.Group();
-  play.add(neck.group, sparks.group);
+  const venue = createVenue(texture), play = new T.Group();
+  // Hmatník druhého hráče se vyrobí až s prvním duelem
+  const addSide = labels => {
+    const neck = createNeck(texture, labels), sparks = createSparks(), group = new T.Group();
+    group.add(neck.group, sparks.group); play.add(group);
+    return { neck, sparks, group };
+  };
+  const sides = [addSide(LANE_LABELS)];
+  let count = 1;
+  const sideX = player => count > 1 ? (player ? DUEL_X : -DUEL_X) : 0;
   // Světlo nad linií zásahu, aby tlačítka a blízké noty nezapadly
   const near = new T.PointLight('#ffe2b8', 9, 18, 1.4); near.position.set(0, 4.6, -1); play.add(near);
   scene.add(venue.group, play);
@@ -90,9 +100,10 @@ export function createStage(canvas) {
   function aim(view, dt) {
     const v = VIEWS[view];
     wantEye.set(...v.position); wantTarget.set(...v.target);
-    if (view === 'play') {
+    if (view !== 'menu') {
       const reach = Math.tan(v.fov * Math.PI / 360) * (width / height) * wantEye.length();
-      if (reach < HALF_NECK) wantEye.multiplyScalar(HALF_NECK / reach);
+      const half = view === 'duel' ? HALF_NECK + DUEL_X : HALF_NECK;
+      if (reach < half) wantEye.multiplyScalar(half / reach);
     }
     const k = 1 - Math.exp(-dt * 3.4);
     eye.lerp(wantEye, k); target.lerp(wantTarget, k);
@@ -100,23 +111,32 @@ export function createStage(canvas) {
     camera.aspect = width / height;
   }
 
+  // Vodorovná poloha bodu na linii zásahu (px)
+  const screen = x => (probe.set(x, .2, 0).project(camera).x + 1) / 2 * canvas.clientWidth;
+
   return {
-    hit(lane, perfect, still) { sparks.hit(lane, perfect, still) },
+    hit(lane, perfect, still, player = 0) { sides[player]?.sparks.hit(lane, perfect, still) },
     miss() { shake = 1 },
     ignite() { venue.ignite() },
 
     laneAt(clientX) {
       const r = canvas.getBoundingClientRect();
-      const screenX = lane => (probe.set(laneX(lane), .2, 0).project(camera).x + 1) / 2 * r.width + r.left;
+      const player = count > 1 && clientX - r.left > r.width / 2 ? 1 : 0;
+      const screenX = lane => screen(sideX(player) + laneX(lane)) + r.left;
       const first = screenX(0), step = (screenX(LANE_COUNT - 1) - first) / (LANE_COUNT - 1);
-      return Math.max(0, Math.min(LANE_COUNT - 1, Math.round((clientX - first) / step)));
+      return player * LANE_COUNT + Math.max(0, Math.min(LANE_COUNT - 1, Math.round((clientX - first) / step)));
     },
+
+    // Střed hmatníku hráče na obrazovce (px)
+    centerOf: player => screen(sideX(player)),
 
     render(f) {
       resize();
       if (!width) return;
       const live = f.mode !== 'menu', speed = UNITS_PER_SECOND * settings.speed / 100;
-      aim(live ? 'play' : 'menu', f.dt);
+      if (live) count = f.players.length;
+      if (count > sides.length) sides.push(addSide(rivalLabels()));
+      aim(!live ? 'menu' : count > 1 ? 'duel' : 'play', f.dt);
 
       const seconds = f.now / 1000, sway = f.still ? 0 : 1;
       shake = Math.max(0, shake - f.dt * 5);
@@ -130,19 +150,25 @@ export function createStage(canvas) {
       if (live) {
         // Při nahrávání noty odjíždějí od hráče, ve hře přijíždějí
         const direction = f.mode === 'record' ? -1 : 1;
-        neck.scroll(direction * f.time * speed, f.beat * speed);
-        neck.beginGems();
-        for (const n of f.notes) {
-          const z = direction * (f.time - n.at) * speed;
-          if (direction > 0 ? z < -LENGTH : z > 0) break;
-          if ((n.done && !n.missed) || z > 3.4 || z < -LENGTH) continue;
-          neck.gem(n.lane, z, n.missed, n.acc);
-        }
-        neck.endGems();
-        neck.animate(f.now, f.press, sparks.ring());
+        sides.forEach(({ neck, sparks, group }, i) => {
+          group.visible = i < count;
+          if (!group.visible) return;
+          group.position.x = sideX(i);
+          const { notes, press } = f.players[i];
+          neck.scroll(direction * f.time * speed, f.beat * speed);
+          neck.beginGems();
+          for (const n of notes) {
+            const z = direction * (f.time - n.at) * speed;
+            if (direction > 0 ? z < -LENGTH : z > 0) break;
+            if ((n.done && !n.missed) || z > 3.4 || z < -LENGTH) continue;
+            neck.gem(n.lane, z, n.missed, n.acc);
+          }
+          neck.endGems();
+          neck.animate(f.now, press, sparks.ring());
+        });
       }
-      sparks.update(f.dt);
-      venue.update(seconds, f.dt, f.energy, f.pulse, f.still, !live);
+      for (const { sparks } of sides) sparks.update(f.dt);
+      venue.update(seconds, f.dt, f.energy, f.pulse, f.still, !live, live && count > 1 ? DUEL_X : 0);
 
       if (composer) composer.render(f.dt); else renderer.render(scene, camera);
 

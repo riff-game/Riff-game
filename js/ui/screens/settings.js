@@ -1,11 +1,13 @@
 // Nastavení: hlasitost, rychlost not, grafika a posun časování
 import { settings, setSetting, SETTING_LIMITS } from '../../core/settings.js';
 import { applyVolume } from '../../audio/engine.js';
+import { applyMusicVolume, unlockMusic } from '../../audio/lobby.js';
 import { go } from '../navigation.js';
 import { show } from '../menu.js';
 
 const FIELDS = [
   ['volume', 'Volume', v => `${v} %`, 'Applies to the game, songs and drums.'],
+  ['music', 'Menu music', v => `${v} %`, 'Plays in the menus only.'],
   ['speed', 'Note speed', v => `${(v / 100).toFixed(1)}×`, 'Faster notes are further apart and easier to read.'],
   ['graphics', 'Graphics', v => ['Low', 'Auto', 'High'][v], 'Auto lowers the detail when the game does not run smoothly.'],
   ['offsetMs', 'Timing offset', v => `${v > 0 ? '+' : ''}${v} ms`, 'Raise it if you hear the music late, for example with Bluetooth headphones.']
@@ -34,6 +36,7 @@ export function settingsScreen(back = () => go('home')) {
     input.addEventListener('input', () => {
       value.textContent = format(setSetting(name, Number(input.value)));
       if (name === 'volume') applyVolume();
+      if (name === 'volume' || name === 'music') { unlockMusic(); applyMusicVolume() }
     });
 
     const note = document.createElement('small');

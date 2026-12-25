@@ -1,6 +1,6 @@
 // Doprovod generovaných skladeb: odpočet, bicí a basová linka
 import { state } from '../core/state.js';
-import { STYLE_PRESETS, START_DELAY } from '../config.js';
+import { STYLE_PRESETS } from '../config.js';
 import { drums, tone } from './drums.js';
 
 const BAR_BEATS = 4;
@@ -10,7 +10,7 @@ export function backing(list, { bpm, style }, from, len) {
   const beat = 60 / bpm;
 
   // Odpočet v tempu skladby (jen doby, které se vejdou před začátek)
-  const clicks = Math.min(BAR_BEATS, Math.floor((START_DELAY - .1) / beat));
+  const clicks = Math.min(BAR_BEATS, Math.floor((from - state.ac.currentTime - .1) / beat));
   for (let i = 1; i <= clicks; i++) tone(from - i * beat, 1800, 1500, .04, .12, 'square');
 
   drums(from, len, { ...STYLE_PRESETS[style], bpm });

@@ -5,6 +5,7 @@ import { onlinePlaybackScreen } from './onlinePlayback.js';
 import { homeScreen, modesScreen, levelsScreen, levelScreen } from './mainMenu.js';
 import { ownScreen, editorScreen, partScreen } from './ownSong.js';
 import { uploadScreen, hitScreen } from './customSong.js';
+import { duelScreen, localDuelScreen, roomScreen } from './duel.js';
 import { rackScreen } from './rack.js';
 import { pauseScreen } from './pause.js';
 import { settingsScreen } from './settings.js';
@@ -21,6 +22,9 @@ route('hit', hitScreen);
 route('songs', songsScreen);
 route('bundled', bundledScreen);
 
+route('duel', duelScreen);
+route('localDuel', localDuelScreen);
+route('room', roomScreen);
 route('rack', rackScreen);
 route('part', partScreen);
 route('pause', pauseScreen);

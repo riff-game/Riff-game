@@ -1,9 +1,11 @@
 // Panely nad plátnem: násobič, řada diod, průběh skladby, hodnocení zásahu, odpočet a nahrávání
 import { state } from '../core/state.js';
 import { $ } from '../utils/dom.js';
+import { room } from '../game/online.js';
 import { multiplier } from '../game/scores.js';
 
 const JUDGE_MS = 520;
+const FULL_TUG = 1500; // náskok, který na začátku skladby přetáhne pásku až na kraj
 const shown = {};
 
 // Do DOM se zapisuje jen při změně, smyčka běží 60× za sekundu
@@ -13,7 +15,36 @@ function set(key, value, apply) {
   apply(value);
 }
 
-export function updateOverlay(now, mode, time) {
+// Nápis Perfect!/Good/Miss jednoho hráče
+function judge(id, player, now, mode) {
+  const text = player?.text && now - player.textT < JUDGE_MS && mode === 'play' ? player.text : '';
+  set(id, text && `${text}${player.textT}`, () => {
+    const el = $(id);
+    el.textContent = text;
+    el.dataset.kind = text;
+    if (text) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '' }
+  });
+}
+
+// Tabule duelu: skóre obou a páska, která se přetahuje k vedoucímu hráči
+function versus(duel) {
+  set('duel', duel ? (duel.online ? 'online' : 'local') : '', v => {
+    $('hud').dataset.duel = v;
+    $('versus').hidden = !v;
+    $('name-1').textContent = v === 'online' ? 'You' : 'Player 1';
+  });
+  if (!duel) return;
+  const { rival, online } = duel, away = online && !room.rival;
+  set('name-2', !online ? 'Player 2' : away ? 'Rival left' : 'Rival', v => { $('name-2').textContent = v });
+  [state, rival].forEach((player, i) => {
+    set(`score-${i + 1}`, player.score, v => { $(`score-${i + 1}`).textContent = v });
+    set(`combo-${i + 1}`, player.combo && `×${multiplier(player.combo)} · ${player.combo}`, v => { $(`combo-${i + 1}`).textContent = v || '\u00a0' });
+  });
+  const lead = (state.score - rival.score) / Math.max(state.score, rival.score, FULL_TUG);
+  set('tug', Math.round(lead * 50), v => { $('tug').style.transform = `translateX(${v}%)` });
+}
+
+export function updateOverlay(now, mode, time, centerOf) {
   set('mode', mode, v => { $('hud').dataset.mode = v });
 
   const m = multiplier(state.combo);
@@ -29,13 +60,13 @@ export function updateOverlay(now, mode, time) {
   const progress = mode === 'play' && length > 0 ? Math.max(0, Math.min(1, time / length)) : 0;
   set('progress', Math.round(progress * 400), v => { $('progress').style.transform = `scaleX(${v / 400})` });
 
-  const age = now - state.textT;
-  const text = state.text && age < JUDGE_MS && mode === 'play' ? state.text : '';
-  set('judge', text && `${text}${state.textT}`, () => {
-    const el = $('judge');
-    el.textContent = text;
-    el.dataset.kind = text;
-    if (text) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '' }
+  const duel = mode === 'play' ? state.duel : null, local = duel && !duel.online;
+  versus(duel);
+  judge('judge', state, now, mode);
+  judge('judge-2', local && duel.rival, now, mode);
+  // U dvou hmatníků patří nápis pod ten svůj
+  [['judge', 0], ['judge-2', 1]].forEach(([id, player]) => {
+    set(`${id}-x`, local ? Math.round(centerOf(player) - innerWidth / 2) : 0, v => { $(id).style.left = `${2 * v}px` });
   });
 
   // Odpočet na začátku a po pauze

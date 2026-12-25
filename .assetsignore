@@ -1,0 +1,10 @@
+# Na web patří jen hra samotná
+.*
+node_modules
+worker
+tests
+tools
+docs
+README.md
+wrangler.jsonc
+vendor/three/entry.js

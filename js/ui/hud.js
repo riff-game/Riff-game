@@ -7,7 +7,7 @@ export function hud() {
   $('combo').textContent = state.combo;
 }
 
-export function say(s) {
-  state.text = s;
-  state.textT = performance.now();
+export function say(s, player = state) {
+  player.text = s;
+  player.textT = performance.now();
 }

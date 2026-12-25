@@ -35,7 +35,7 @@ export function createVenue(texture) {
   const headFront = new T.MeshStandardMaterial({ map: headTexture(), roughness: .6, emissive: '#ffffff', emissiveMap: headTexture(), emissiveIntensity: .12 });
   const cabGeo = new T.BoxGeometry(4, 4, 2), cabFace = new T.PlaneGeometry(3.9, 3.9);
   const headGeo = new T.BoxGeometry(4, 1.45, 1.7), headFace = new T.PlaneGeometry(3.9, 1.37);
-  const cones = [];
+  const cones = [], stacks = [];
   for (const [x, z, turn, cabs] of [[7.6, -21, -.2, 2], [12.2, -20, -.32, 2], [16.8, -18.4, -.46, 3], [21.4, -16, -.6, 2]]) for (const side of [-1, 1]) {
     const stack = new T.Group();
     stack.position.set(side * x, FLOOR, z); stack.rotation.y = side * turn;
@@ -45,7 +45,7 @@ export function createVenue(texture) {
     }
     add(headGeo, tolex, 0, cabs * 4.05 + .74, 0, stack);
     add(headFace, headFront, 0, cabs * 4.05 + .74, .86, stack);
-    group.add(stack);
+    stacks.push({ stack, x, side }); group.add(stack);
   }
 
   // Bicí na stupínku. Celé stojí za koncem hmatníku, jinak by kopák zakryl přijíždějící noty.
@@ -107,7 +107,8 @@ export function createVenue(texture) {
 
   // Pyrotechnika po stranách
   const fireMap = flameTexture();
-  const pyro = [-6, 6, -15, 15].map(x => {
+  const PYRO_X = [-6, 6, -15, 15];
+  const pyro = PYRO_X.map(x => {
     const s = new T.Sprite(new T.SpriteMaterial({ map: fireMap, color: '#ff8a2e', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     s.center.set(.5, 0); s.position.set(x, FLOOR, -14); group.add(s); return s;
   });
@@ -125,7 +126,7 @@ export function createVenue(texture) {
       map.wrapS = T.RepeatWrapping; map.repeat.x = (to - from) / TILE; map.offset.x = (from + seed * 5) / TILE;
       return add(new T.PlaneGeometry(to - from, 5.4), material(map), (from + to) / 2, 0, 0, row);
     });
-    row.userData.middle = pieces[1];
+    row.userData.pieces = pieces;
     return row;
   });
   const pit = add(new T.PlaneGeometry(90, 30), new T.MeshBasicMaterial({ color: '#070403', fog: false }), 0, -4, 3);
@@ -149,8 +150,9 @@ export function createVenue(texture) {
     // Plameny při dosažení nejvyššího násobiče
     ignite() { fire = 1 },
     // wholeCrowd: publikum i uprostřed, kde ve hře vede hmatník
+    // aside: o kolik ustoupí do stran aparáty, publikum a plameny, aby se vešly dva hmatníky
     // energy 0–1 podle násobiče, pulse 0–1 na dobu, still: omezený pohyb
-    update(seconds, dt, energy, pulse, still, wholeCrowd) {
+    update(seconds, dt, energy, pulse, still, wholeCrowd, aside = 0) {
       const t = still ? 0 : seconds;
       const kick = still ? 0 : pulse;
       for (const b of beams) {
@@ -169,12 +171,16 @@ export function createVenue(texture) {
       cymbals.forEach((c, i) => { c.rotation.z = Math.sin(t * 9 + i) * .05 * kick });
       banner.position.y = BANNER_Y + Math.sin(t * .6) * .08;
       smoke.forEach((s, i) => { s.position.x = ((i * 7 + t * (.5 + i % 3 * .25) + 31) % 62) - 31 });
+      for (const { stack, x, side } of stacks) stack.position.x = side * (x + aside);
       crowd.forEach((m, i) => {
-        m.userData.middle.visible = wholeCrowd;
+        const [left, middle, right] = m.userData.pieces, x = (GAP + ROW / 2) / 2 + aside;
+        middle.visible = wholeCrowd;
+        left.position.x = -x; right.position.x = x;
         m.position.y = m.userData.y + kick * (.1 + energy * .28) * (i % 2 ? 1 : .7) + Math.sin(t * 1.4 + i * 2) * .05;
       });
       fire = Math.max(0, fire - dt / 1.6);
       pyro.forEach((s, i) => {
+        s.position.x = PYRO_X[i] + Math.sign(PYRO_X[i]) * aside;
         const f = still ? 0 : fire;
         s.material.opacity = Math.min(1, f * 1.8);
         s.scale.set(3.2 + Math.sin(t * 31 + i) * .5, 11 * Math.sqrt(f) + Math.sin(t * 24 + i * 2) * .8 * f, 1);

@@ -17,10 +17,12 @@ Návratový kód: 0 = vše prošlo, 1 = selhání, 2 = chybí prohlížeč nebo 
 """
 import argparse
 import functools
+import json
 import pathlib
 import subprocess
 import sys
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -68,6 +70,10 @@ class Handler(SimpleHTTPRequestHandler):
         if clean.startswith("/songs/"):
             return str(FIXTURE_SONGS / clean[len("/songs/"):])
         return super().translate_path(path)
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # prohlížeč žádá o desítky modulů naráz, výchozích 5 míst nestačí
 
 
 class Checks:
@@ -120,7 +126,7 @@ class Page:
             self.errors.append(f"console.{m.type}: {m.text}")
 
     def mp3_requests(self):
-        return [u for u in self.requests if u.endswith(".mp3")]
+        return [u for u in self.requests if u.endswith(".mp3") and "/songs/" in u]
 
     def close(self):
         self.ctx.close()
@@ -333,7 +339,7 @@ def scenario_settings(pg, c, vp):
     page.reload()
     page.get_by_role("button", name="Settings", exact=True).click()
     c.eq(f"[{vp}] nastavení přežije obnovení", page.locator(".setting output").all_inner_texts(),
-         ["80 %", "1.5×", "Auto", "+50 ms"])
+         ["80 %", "50 %", "1.5×", "Auto", "+50 ms"])
     page.keyboard.press("Escape")
     c.eq(f"[{vp}] Escape vrací domů", menu_title(page), "Riff Game")
     start_first_song(page)
@@ -560,7 +566,159 @@ def scenario_rack(pg, c, vp):
     c.eq(f"[{vp}] Escape z racku", menu_title(page), "How to play")
 
 
+RIVAL_KEYS = ["KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon"]
+VERSUS = "['score-1', 'score-2'].map(id => Number(document.getElementById(id).textContent))"
+
+
+def scenario_music(pg, c, vp):
+    """Hudba v menu: hraje po prvním klepnutí, mlčí ve hře a v racku, jde vypnout."""
+    page = pg.page
+    page.goto(BASE)
+    playing = "import('/js/audio/lobby.js').then(m => m.lobbyTime() !== null)"
+    c.eq(f"[{vp}] před prvním klepnutím ticho", page.evaluate(playing), False)
+    page.get_by_role("button", name="Play").click()
+    page.wait_for_function(f"async () => await {playing}")
+    c.eq(f"[{vp}] hudba v menu hraje", True, True)
+    page.get_by_role("button", name="Guitar rack").click()
+    page.wait_for_function(f"async () => !(await {playing})")
+    c.eq(f"[{vp}] v racku mlčí", True, True)
+    page.get_by_role("button", name="Back").click()
+    page.wait_for_function(f"async () => await {playing}")
+    start_first_song(page)
+    page.wait_for_function(f"async () => !(await {playing})")
+    c.eq(f"[{vp}] ve hře mlčí", True, True)
+    page.locator("#stop").click()
+    page.wait_for_function(f"async () => await {playing}")
+    c.eq(f"[{vp}] po skladbě pokračuje", True, True)
+    page.evaluate("import('/js/core/settings.js').then(m => m.setSetting('music', 0))")
+    page.wait_for_function(f"async () => !(await {playing})")
+    c.eq(f"[{vp}] hlasitost 0 ji vypne", True, True)
+
+
+def scenario_duel(pg, c, vp):
+    """Dva hráči na jednom zařízení: oddělené skóre, klávesy i dotyk, výsledek."""
+    page = pg.page
+    page.goto(BASE)
+    page.get_by_role("button", name="Play").click()
+    page.get_by_role("button", name="Multiplayer").click()
+    page.get_by_role("button", name="Same device").click()
+    page.get_by_role("button", name="Medium", exact=True).click()
+    page.locator(".duel-songs .song-entry").nth(1).click()
+    c.eq(f"[{vp}] vybraná skladba", page.locator(".duel-songs .selected strong").inner_text(), "Satellite")
+    page.locator(".song-play").click()
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    lanes = page.evaluate("""async () => {
+        const { laneAt } = await import('/js/ui/render.js');
+        await new Promise(done => setTimeout(done, 1200));
+        return [...new Set(Array.from({ length: innerWidth }, (_, x) => laneAt(x)))].join('');
+    }""")
+    c.eq(f"[{vp}] dotyk rozliší deset strun zleva doprava", lanes, "0123456789")
+    result = page.evaluate("""async keys => {
+        const { state } = await import('/js/core/state.js');
+        const rival = state.duel.rival;
+        return new Promise(done => {
+            const id = setInterval(() => {
+                const n = rival.notes.find(n => !n.done && n.t <= state.ac.currentTime + .01);
+                if (n) dispatchEvent(new KeyboardEvent('keydown', { code: keys[n.lane] }));
+                if (rival.hits >= 4) { clearInterval(id); done([state.hits, rival.hits, state.score, rival.score > 0, state.misses > 0, rival.misses]) }
+            }, 5);
+        });
+    }""", RIVAL_KEYS)
+    c.eq(f"[{vp}] hráč 2 boduje sám za sebe", result, [0, 4, 0, True, True, 0])
+    page.wait_for_function(f"({VERSUS})[1] > 0")
+    c.eq(f"[{vp}] tabule ukazuje skóre obou", page.evaluate(f"({VERSUS}).map(v => v > 0)"), [False, True])
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] pauza funguje i v duelu", menu_title(page), "Paused")
+    page.get_by_role("button", name="End song").click()
+    c.eq(f"[{vp}] vítěz", menu_title(page), "Player 2 wins!")
+    c.eq(f"[{vp}] sloupce výsledku", page.locator(".duel-result").count(), 2)
+    page.get_by_role("button", name="Play again").click()
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    page.wait_for_function(f"({VERSUS}).every(v => v === 0)")
+    c.eq(f"[{vp}] odveta začíná od nuly", page.evaluate("import('/js/core/state.js').then(({ state: s }) => [s.score, s.duel.rival.score, s.duel.rival.misses])"), [0, 0, 0])
+    page.locator("#stop").click()
+    c.eq(f"[{vp}] remíza bez bodů", menu_title(page), "It is a draw!")
+    page.get_by_role("button", name="Back").click()
+    c.eq(f"[{vp}] zpět na výběr", menu_title(page), "Same device")
+    page.get_by_role("button", name="Back").click()
+    page.get_by_role("button", name="Back").click()
+    start_first_song(page)
+    page.keyboard.press("KeyH")
+    c.eq(f"[{vp}] mimo duel tabule zmizí", page.locator("#versus").is_hidden(), True)
+
+
+def scenario_online_duel(pg, c, vp):
+    """Online duel s napodobeným serverem: vstup odkazem, připravenost, společný start, skóre, odchod soupeře."""
+    page, sockets, got = pg.page, [], []
+    room = {"type": "room", "host": False, "song": {"level": 1, "index": 2}, "ready": False, "rival": {"ready": False}}
+
+    def on_message(ws, raw):
+        if raw == "hb":
+            return
+        m = json.loads(raw)
+        got.append(m)
+        if m["type"] == "ping":
+            ws.send(json.dumps({"type": "pong", "sent": m["sent"], "now": time.time() * 1000}))
+        elif m["type"] == "ready":
+            ws.send(json.dumps({**room, "ready": m["value"], "rival": {"ready": True}}))
+            if m["value"]:
+                ws.send(json.dumps({"type": "start", "at": time.time() * 1000 + 1500, "round": 1, "song": room["song"]}))
+                ws.send(json.dumps(room))
+
+    def serve(ws):
+        sockets.append(ws)
+        ws.on_message(lambda raw: on_message(ws, raw))
+        ws.send(json.dumps(room))
+
+    def refuse(ws):
+        ws.close(code=4409, reason="refused")
+
+    page.route_web_socket("**/api/room/AB2Z9*", serve)
+    page.route_web_socket("**/api/room/FULL2*", refuse)
+    page.goto(f"{BASE}?room=FULL2")
+    page.get_by_role("heading", name="Room is full").wait_for()
+    c.eq(f"[{vp}] plná místnost", menu_title(page), "Room is full")
+    page.goto(f"{BASE}?room=ab2z9")
+    page.locator(".ready-button").wait_for()
+    c.eq(f"[{vp}] vstup odkazem", menu_title(page), "Online duel")
+    c.eq(f"[{vp}] skladbu vybírá hostitel", [page.locator(".duel-songs .selected strong").inner_text(), page.locator(".duel-songs .song-entry").first.is_disabled()], ["Red Sneakers", True])
+    page.locator(".ready-button").click()
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    left = page.evaluate("import('/js/core/state.js').then(({ state }) => state.t0 - state.ac.currentTime)")
+    c.eq(f"[{vp}] začátek podle hodin serveru", 0 < left <= 1.6, True)
+    c.eq(f"[{vp}] pauza není k dispozici", page.locator("#pause").is_disabled(), True)
+    page.evaluate(AUTOPLAY, 2)
+    sockets[-1].send(json.dumps({"type": "score", "score": 900, "combo": 9, "best": 9, "hits": 9, "perfects": 9}))
+    page.wait_for_function(f"({VERSUS})[1] === 900")
+    c.eq(f"[{vp}] skóre soupeře na tabuli", page.evaluate(VERSUS)[1], 900)
+    page.wait_for_timeout(400)
+    c.eq(f"[{vp}] vlastní skóre odesláno", any(m["type"] == "score" and m["hits"] >= 2 for m in got), True)
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape skladbu nezastaví", [menu_title(page), page.evaluate("import('/js/core/state.js').then(m => m.state.paused)")], ["Online duel", False])
+    page.get_by_role("button", name="Give up").click()
+    c.eq(f"[{vp}] čeká na soupeře", menu_title(page), "Your rival is still playing")
+    page.wait_for_timeout(100)
+    c.eq(f"[{vp}] výsledek odeslán", got[-1]["type"], "finish")
+    sockets[-1].send(json.dumps({"type": "finish", "score": 9000, "combo": 0, "best": 30, "hits": 40, "perfects": 30}))
+    page.get_by_role("heading", name="Your rival wins!").wait_for()
+    c.eq(f"[{vp}] konečný výsledek", page.locator(".duel-score").all_inner_texts()[1], "9,000")
+    page.get_by_role("button", name="Back to the room").click()
+    sockets[-1].send(json.dumps({**room, "host": True, "rival": None}))
+    page.locator(".invite-code").wait_for()
+    c.eq(f"[{vp}] po odchodu soupeře zve dalšího", page.locator(".invite-code").inner_text(), "AB2Z9")
+    before = len(sockets)
+    sockets[-1].close(code=1011, reason="restart")
+    page.get_by_text("Reconnecting").wait_for()
+    page.locator(".ready-button").wait_for()  # soupeř je po návratu zpátky v místnosti
+    c.eq(f"[{vp}] po výpadku se připojí znovu", len(sockets), before + 1)
+    page.get_by_role("button", name="Back").click()
+    c.eq(f"[{vp}] odchod uklidí adresu", [menu_title(page), "room" in page.url], ["Multiplayer", False])
+
+
 SCENARIOS = {
+    "hudba": scenario_music,
+    "duel": scenario_duel,
+    "online-duel": scenario_online_duel,
     "navigace": scenario_navigation_and_game,
     "vlastni-skladba": scenario_own_song,
     "vlastni-soubor": scenario_upload,
@@ -593,7 +751,7 @@ def main():
         return 2
 
     WAV = make_click_track_wav()
-    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
+    server = Server(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     BASE = f"http://127.0.0.1:{server.server_address[1]}/index.html"
 

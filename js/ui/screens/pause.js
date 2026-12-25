@@ -9,6 +9,14 @@ import { show } from '../menu.js';
 const RESUME_MS = 1500;
 
 export function pauseScreen() {
+  if (state.playing && state.duel?.online) {
+    show('Online duel', [
+      ['Keep playing', () => { $('menu').hidden = true }],
+      ['Give up', finish],
+      ['The song does not stop while this menu is open.']
+    ], null, { screen: 'pause' });
+    return;
+  }
   if (!pause()) return;
   show('Paused', [
     ['Continue', continueSong],

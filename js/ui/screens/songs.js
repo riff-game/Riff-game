@@ -9,8 +9,8 @@ import { searchOnline } from '../../songs/search.js';
 // Obrazovky bundlovaných skladeb: seznam úrovně a výběr jedné skladby
 import { show } from '../menu.js';
 import { go, navigationRevision } from '../navigation.js';
-import { LEVELS, LEVEL_HITS, LEVEL_GAPS, LEVEL_SONGS, SONG_STYLES } from '../../config.js';
-import { compose } from '../../game/compose.js';
+import { LEVELS, LEVEL_HITS, LEVEL_GAPS } from '../../config.js';
+import { gameSong, songTitles } from '../../game/gameSongs.js';
 import { playSong } from '../../game/session.js';
 import { getBest } from '../../game/scores.js';
 import { listSongs, loadSong } from '../../songs/catalog.js';
@@ -545,30 +545,24 @@ export async function songsScreen(l = 0, source = activeSource) {
       };
     });
   } else if (source === 'game') {
-    tracks = LEVEL_SONGS[l].split(',').map((title, index) => {
-      const style = SONG_STYLES[index % 3][0];
-      const notes = compose(l, index);
-      const tempo = LEVELS[l][1];
+    tracks = songTitles(l).map((title, index) => {
+      const { notes, bpm: tempo, meta } = gameSong(l, index);
       const durationSec = notes.reduce((sum, n) => sum + n.len, 0) * 30 / tempo;
-      const scoreKey = `game:${l}:${index}`;
 
       return {
         id: `game-${index}`,
-        label: `${title} (${style})`,
+        label: `${title} (${meta.style.toLowerCase()})`,
         title,
-        artist: style[0].toUpperCase() + style.slice(1),
+        artist: meta.style,
         poster: `RIFF ORIGINALS / ${tempo} BPM`,
         motif: index,
-        scoreKey,
+        scoreKey: meta.key,
         bpm: `${tempo} BPM`,
         durationSec,
         duration: clock(durationSec),
         description: 'RIFF original with drums and bass. You play the guitar.',
         actionLabel: 'Play',
-        action: () => playSong(notes, tempo, {
-          title, key: scoreKey, bpm: tempo,
-          style: style[0].toUpperCase() + style.slice(1)
-        })
+        action: () => playSong(notes, tempo, meta)
       };
     });
   } else {

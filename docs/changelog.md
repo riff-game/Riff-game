@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Online duels: create a room, send the link, and play the same song at the same time with live scores.
+- Duels on one device with two fretboards, A S D F G against H J K L ; or touch.
+- Menu music with its own volume setting. It stays silent during songs, recording and in the guitar rack.
+- Cloudflare configuration for the site and the room server. Tests, tools and docs are no longer published with the game.
 - Sharps and flats: hold ↑ or ↓ while recording, or tap a note in the part editor. Marked notes show ♯ or ♭ in the game.
 - Guitar rack with an amp, three cabinets, overdrive, chorus, delay, reverb and five presets. It shapes every synthesized guitar in the game.
 - MIDI export of your own song, for use with VST plugins in a DAW.

@@ -3,6 +3,9 @@
 export const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];
 export const LANE_COUNT = 5;
 export const LANE_LABELS = 'ASDFG';
+// Druhý hráč u téže klávesnice
+export const RIVAL_KEYS = ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
+export const RIVAL_LABELS = 'HJKL;';
 export const LANE_COLORS = ['#5fe0d0', '#f0a12b', '#ff5d47', '#ffe9bf', '#b98cff'];
 
 // Úrovně: [název, tempo]

@@ -101,5 +101,5 @@ async function listen() {
   const list = joinClips(state.clips), from = state.ac.currentTime + .2, len = list[list.length - 1].at + 1;
   drums(from, len);
   list.forEach(n => riff(n.midi, n.len, from + n.at));
-  show('Playing…', [['Stop', () => editorScreen()]]);
+  show('Playing…', [['Stop', () => editorScreen()]], null, { screen: 'editor' });
 }

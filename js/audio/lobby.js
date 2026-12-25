@@ -1,86 +1,59 @@
-import { searchJamendo } from '../songs/providers/jamendo.js';
-import { isApprovedTrack } from '../songs/approvedTracks.js';
+// Hudba do menu: předem vykreslená smyčka (skladba je v tools/lobby-music.js)
+import { state } from '../core/state.js';
+import { settings } from '../core/settings.js';
+import { setupContext } from './engine.js';
 
-let playlist = [];
+export const LOBBY_BPM = 92, LOBBY_BARS = 16;
+export const LOBBY_MARGIN = .5;  // s, přesah smyčky na obou koncích souboru
+const LENGTH = LOBBY_BARS * 4 * 60 / LOBBY_BPM;
+const FADE_IN = .5, FADE_OUT = .18;
+const LEVEL = .75;
 
-export async function loadLobbyPlaylist() {
-  const tracks = await searchJamendo({ limit: 20 });
+let loop = null, loading = null, source = null, gain = null, startedAt = 0, position = 0, resuming = null;
 
-  playlist = tracks.filter(isApprovedTrack);
-
-  return playlist.length;
+async function load() {
+  const response = await fetch(new URL('assets/music/lobby.mp3', document.baseURI));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  loop = await state.ac.decodeAudioData(await response.arrayBuffer());
 }
 
-export function randomLobbyTrack() {
-  if (!playlist.length) return null;
+const level = () => settings.volume / 100 * settings.music / 100 * LEVEL;
 
-  return playlist[
-    Math.floor(Math.random() * playlist.length)
-  ];
+// Prohlížeč pustí zvuk až po prvním klepnutí nebo stisku klávesy
+export function unlockMusic() {
+  if (!state.ac) setupContext();
+  if (state.ac.state === 'suspended' && !state.playing) state.ac.resume();
+  if (settings.music > 0) loading ??= load().catch(e => console.info('Menu music is unavailable:', e.message));
 }
 
-let audio = null;
-let currentTrack = null;
-let enabled = false;
-
-export async function playLobbyMusic() {
-  enabled = true;
-
-  if (audio && currentTrack) {
-    await audio.play();
-    return true;
-  }
-
-  return nextLobbyTrack();
+export function applyMusicVolume() {
+  if (source) gain.gain.setTargetAtTime(level(), state.ac.currentTime, .05);
 }
 
-export async function nextLobbyTrack() {
-  if (!enabled) return false;
-
-  if (!playlist.length) {
-    await loadLobbyPlaylist();
-  }
-
-  if (!enabled || !playlist.length) return false;
-
-  const alternatives = playlist.filter(
-    track => track.id !== currentTrack?.id
-  );
-
-  const pool = alternatives.length ? alternatives : playlist;
-  const track = pool[Math.floor(Math.random() * pool.length)];
-
-  if (!isApprovedTrack(track)) return false;
-
-  if (!audio) {
-    audio = new Audio();
-    audio.volume = .25;
-    audio.preload = 'none';
-
-    audio.addEventListener('ended', () => {
-      nextLobbyTrack().catch(console.warn);
-    });
-  }
-
-  audio.pause();
-  currentTrack = track;
-  audio.src = track.audioUrl;
-
-  await audio.play();
-  return true;
-}
-
-export function pauseLobbyMusic() {
-  enabled = false;
-  audio?.pause();
-}
-
-export function setLobbyVolume(value) {
-  if (audio && Number.isFinite(value)) {
-    audio.volume = Math.max(0, Math.min(1, value));
+// Volá smyčka hry každý snímek; hudba se plynule zapne nebo ztiší
+export function lobbyMusic(wanted) {
+  // Po ukončení skladby z pauzy zůstal zvuk uspaný
+  if (wanted && loop && state.ac.state === 'suspended' && !resuming) resuming = state.ac.resume().finally(() => { resuming = null });
+  if (wanted && !source && loop && settings.music > 0 && state.ac.state === 'running') {
+    const now = state.ac.currentTime;
+    gain = state.ac.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.setTargetAtTime(level(), now, FADE_IN);
+    source = state.ac.createBufferSource();
+    source.buffer = loop; source.loop = true;
+    source.loopStart = LOBBY_MARGIN; source.loopEnd = LOBBY_MARGIN + LENGTH;
+    source.connect(gain).connect(state.ac.destination);
+    source.start(now, LOBBY_MARGIN + position);
+    startedAt = now - position;
+  } else if (source && (!wanted || settings.music === 0)) {
+    const now = state.ac.currentTime;
+    position = (now - startedAt) % LENGTH;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0, now, FADE_OUT);
+    source.stop(now + FADE_OUT * 6);
+    source = null;
   }
 }
 
-export function getLobbyTrack() {
-  return currentTrack;
-}
+// Čas smyčky pro světla, null = nehraje
+export const lobbyTime = () => source ? state.ac.currentTime - startedAt : null;

@@ -30,7 +30,8 @@ export const state = {
   textT: 0,
   effects: [],       // vizuální efekty zásahů: {kind, lane, t}
   credits: null,
-  meta: null,        // údaje o skladbě: {title, key, bpm, style}
+  meta: null,        // údaje o skladbě: {title, key, bpm, style, duel, startsIn}
+  duel: null,        // {online, rival}: soupeř je druhý hráč u klávesnice, nebo obraz hráče ze sítě
   last: null,        // argumenty play() pro "Play again"
 
   // Nahrávání vlastní skladby
