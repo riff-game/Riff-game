@@ -1,6 +1,6 @@
 ﻿// Sdílený stav aplikace. Moduly ho čtou a mění přes objekt `state`,
 // protože ES moduly nedovolují přiřazovat do importovaných proměnných.
-import { DEFAULT_FX, DEFAULT_SONG_SETTINGS } from '../config.js';
+import { DEFAULT_SONG_SETTINGS } from '../config.js';
 
 export const state = {
   // Audio
@@ -11,7 +11,6 @@ export const state = {
   base: null,        // zdroj doprovodu při oddělené kytaře
   full: null,        // gain plné směsi (s vokály)
   bg: null,          // gain směsi bez kytary
-  fx: DEFAULT_FX,    // aktuální nastavení zvuku
 
   // Hra
   notes: [],
@@ -38,5 +37,7 @@ export const state = {
   rec: null,
   recT: 0,
   clips: [],
+  jam: false,        // brnkání naprázdno (rack)
+  accidental: 0,     // zapnutý posun o půltón: 1 = ♯, -1 = ♭
   my: { ...DEFAULT_SONG_SETTINGS },
 };

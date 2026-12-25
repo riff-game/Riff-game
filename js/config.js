@@ -18,20 +18,45 @@ export const LEVEL_SONGS = ['Summer Line,Neon Night,Old Garage,First Ride,Mornin
 // Stupnice pro generované skladby: [název, stupnice v MIDI]
 export const SONG_STYLES = [['pop', [60, 62, 64, 67, 69, 72, 74]], ['rock', [52, 55, 57, 58, 59, 62, 64]], ['metal', [52, 53, 55, 57, 59, 60, 64]]];
 
-// Předvolby zvuku a bicích pro vlastní skladby
+// Tempo a bicí pro vlastní skladby
 export const STYLE_PRESETS = {
-  Pop: { drive: 2, cut: 5200, bpm: 104, kick: [0, 2], snare: [1, 3] },
-  Rock: { drive: 5, cut: 4200, bpm: 120, kick: [0, 2, 2.5], snare: [1, 3] },
-  Blues: { drive: 2.5, cut: 3200, bpm: 84, kick: [0, 2], snare: [1, 3], swing: true },
-  Metal: { drive: 14, cut: 4800, bpm: 150, kick: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], snare: [1, 3] },
-  Clean: { drive: 1, cut: 6000, bpm: 90, kick: [], snare: [] },
+  Pop: { bpm: 104, kick: [0, 2], snare: [1, 3] },
+  Rock: { bpm: 120, kick: [0, 2, 2.5], snare: [1, 3] },
+  Blues: { bpm: 84, kick: [0, 2], snare: [1, 3], swing: true },
+  Metal: { bpm: 150, kick: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], snare: [1, 3] },
+  Clean: { bpm: 90, kick: [], snare: [] },
 };
 
-export const DEFAULT_FX = { drive: 5, cut: 4200, Delay: true };
-export const DEFAULT_SONG_SETTINGS = { style: 'Rock', Delay: false, Reverb: false, Chorus: false, Distortion: false };
+export const DEFAULT_SONG_SETTINGS = { style: 'Rock' };
 
-// MIDI tóny pro nahrávání pěti strun
+// Kytarový rack: nejvyšší hodnota ovladače (10 = knoflík, 1 = vypínač, 2 = výběr ze tří reproboxů)
+export const RACK_LIMITS = {
+  driveOn: 1, drive: 10, driveTone: 10, driveLevel: 10,
+  gain: 10, bass: 10, mid: 10, treble: 10, presence: 10, master: 10, cab: 2,
+  chorusOn: 1, chorusRate: 10, chorusDepth: 10,
+  delayOn: 1, delayTime: 10, delayRepeats: 10, delayMix: 10,
+  reverbOn: 1, reverbSize: 10, reverbMix: 10,
+};
+const RACK_BASE = {
+  driveOn: 0, drive: 4, driveTone: 5, driveLevel: 6,
+  gain: 5, bass: 5, mid: 5, treble: 5, presence: 5, master: 5, cab: 1,
+  chorusOn: 0, chorusRate: 3, chorusDepth: 5,
+  delayOn: 0, delayTime: 4, delayRepeats: 3, delayMix: 3,
+  reverbOn: 0, reverbSize: 4, reverbMix: 3,
+};
+// Jména se shodují se styly ve STYLE_PRESETS
+export const RACK_PRESETS = {
+  Pop: { ...RACK_BASE, gain: 3, treble: 6, chorusOn: 1, reverbOn: 1 },
+  Rock: { ...RACK_BASE, gain: 6, mid: 6, cab: 2, delayOn: 1, delayTime: 1.2, delayMix: 2 },
+  Blues: { ...RACK_BASE, driveOn: 1, drive: 3, gain: 3.5, bass: 6, mid: 7, treble: 4, cab: 0, reverbOn: 1 },
+  Metal: { ...RACK_BASE, driveOn: 1, drive: 3, driveTone: 7, gain: 9, bass: 7, mid: 3, treble: 6.5, presence: 7, cab: 2 },
+  Clean: { ...RACK_BASE, gain: 1, treble: 6, chorusOn: 1, chorusDepth: 3, delayOn: 1, delayTime: 6, reverbOn: 1, reverbSize: 6 },
+};
+
+// Prázdné struny pro nahrávání: MIDI (kytarový zápis, zní o oktávu níž) a názvy
 export const RECORD_MIDI = [64, 67, 69, 71, 74];
+export const STRING_NOTES = ['E', 'G', 'A', 'B', 'D'];
+export const GUITAR_OCTAVE = 12;
 
 export const NOTE_SPEED = 300;      // px za sekundu
 export const HIT_WINDOW = .16;      // s, tolerance zásahu

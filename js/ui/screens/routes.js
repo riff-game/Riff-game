@@ -3,8 +3,9 @@
 import { route } from '../navigation.js';
 import { onlinePlaybackScreen } from './onlinePlayback.js';
 import { homeScreen, modesScreen, levelsScreen, levelScreen } from './mainMenu.js';
-import { ownScreen, editorScreen } from './ownSong.js';
+import { ownScreen, editorScreen, partScreen } from './ownSong.js';
 import { uploadScreen, hitScreen } from './customSong.js';
+import { rackScreen } from './rack.js';
 import { pauseScreen } from './pause.js';
 import { settingsScreen } from './settings.js';
 import { songsScreen, bundledScreen, resumeSongs } from './songs.js';
@@ -20,6 +21,8 @@ route('hit', hitScreen);
 route('songs', songsScreen);
 route('bundled', bundledScreen);
 
+route('rack', rackScreen);
+route('part', partScreen);
 route('pause', pauseScreen);
 route('settings', settingsScreen);
 route('resumeSongs', resumeSongs);

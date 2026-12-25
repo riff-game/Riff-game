@@ -1,5 +1,10 @@
 // Práce s notami: přiřazení strun a spojení nahraných částí
-import { LANE_COUNT } from '../config.js';
+import { LANE_COUNT, RECORD_MIDI, STRING_NOTES } from '../config.js';
+
+// Tón struny s posuvkou: acc 1 = křížek, -1 = béčko, 0 = beze změny
+export const stringMidi = (lane, acc = 0) => RECORD_MIDI[lane] + acc;
+export const accidentalSign = acc => acc > 0 ? '♯' : acc < 0 ? '♭' : '';
+export const noteName = (lane, acc) => STRING_NOTES[lane] + accidentalSign(acc);
 
 // Podle výšky tónu přiřadí každé notě strunu (lane) 0 až 4
 export function laneOf(list) {

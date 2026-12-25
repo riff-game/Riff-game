@@ -1,7 +1,7 @@
 # Riff Game
 
 Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** nebo dotykem na strunu.
-Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby. Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
+Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby s křížky a béčky. Zvuk kytary se ladí v racku (zesilovač, reprobox, pedály). Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
 
 Projekt je statická webová aplikace bez buildu. Používá nativní ES moduly. Jediná knihovna je Three.js, přibalená ve `vendor/`.
 
@@ -26,6 +26,7 @@ Nasazení: jakýkoli statický hosting (např. GitHub Pages) ze kořene repozit�
 | Klávesa | Akce |
 |---|---|
 | `A` `S` `D` `F` `G` / dotyk | zahrát strunu |
+| držet `↑` / `↓` | při nahrávání a v racku křížek ♯ / béčko ♭ |
 | `Esc` | ve hře pauza a pokračování, v menu zpět |
 | `↑` `↓` `Enter` | procházení a spuštění skladby v seznamu |
 
@@ -44,11 +45,13 @@ js/
   config.js             konstanty: klávesy, úrovně, texty, stupnice, předvolby zvuku, časování
   core/state.js         sdílený stav aplikace (objekt `state`)
   core/settings.js      nastavení hráče uložené v prohlížeči
+  core/rack.js          nastavení kytarového racku uložené v prohlížeči
   utils/dom.js          zkratka $(id)
   utils/storage.js      bezpečné čtení a zápis localStorage
   utils/db.js           IndexedDB pro uložené nahrávky (songStore)
+  utils/midi.js         zápis MIDI souboru
   audio/engine.js       AudioContext a hlavní výstup
-  audio/amp.js          zesilovač a efekty (drive, EQ, delay, reverb, chorus)
+  audio/amp.js          kytarový řetězec: overdrive, zesilovač, reprobox, chorus, delay, reverb
   audio/strings.js      syntéza struny a přehrání jednoho tónu (riff)
   audio/drums.js        bicí
   audio/backing.js      doprovod herních skladeb (odpočet, bicí, basa)
@@ -78,6 +81,7 @@ js/
   ui/screens/customSong.js   vlastní soubor, ruční stemy, automatické rozdělení
   ui/screens/results.js      výsledková obrazovka (finish)
   ui/screens/songs.js        výběr skladby: herní, známé, knihovna, online
+  ui/screens/rack.js         kytarový rack s knoflíky
   ui/screens/pause.js        pauza a pokračování s odpočtem
   ui/screens/settings.js     nastavení
   ui/playOptions.js          společné volby přehrávání (vlastní soubor i bundlovaná skladba)
@@ -114,7 +118,8 @@ Obrazovky se nevolají přímo. Každá se registruje v `ui/screens/routes.js` p
 | `songs`, `resumeSongs`, `bundled` | výběr skladby a její načtení (`songs.js`) |
 | `onlinePlayback` | stažení online skladby (`onlinePlayback.js`) |
 | `pause`, `settings` | pauza (`pause.js`) a nastavení (`settings.js`) |
-| `own`, `editor` | vlastní skladba (`ownSong.js`) |
+| `own`, `editor`, `part` | vlastní skladba (`ownSong.js`) |
+| `rack` | kytarový rack (`rack.js`) |
 | `upload`, `hit` | nahrání souboru a uložené nahrávky (`customSong.js`) |
 
 Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu v grafu importů nejsou cykly.
@@ -124,6 +129,11 @@ Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu
 - Skladba: `play()` v `game/session.js` nastaví `state.t0 = ac.currentTime + START_DELAY` a každé notě `t = t0 + at`. Zdroje se plánují na stejné časové ose AudioContextu.
 - Smyčka `ui/render.js` každý snímek předá pohledu noty a herní čas `songNow()` a volá `finish()` po `state.end`. `songNow()` je čas AudioContextu posunutý o nastavenou latenci; stejný čas používá i vyhodnocení zásahu.
 - Pauza uspí AudioContext. Tím se zastaví zvuk i noty najednou a po pokračování zůstanou synchronní.
+
+### Kytarový rack a VST
+- Rack je jeden pro všechny syntetizované kytary ve hře. Rozsahy a předvolby jsou v `config.js` (`RACK_LIMITS`, `RACK_PRESETS`), převod na uzly Web Audio v `audio/amp.js`.
+- Styl vlastní skladby přepne i zvuk, ale jen dokud si hráč rack sám neupravil.
+- Prohlížeč neumí spustit VST pluginy. Vlastní skladbu lze proto exportovat do MIDI a přehrát přes ně v DAW.
 
 ### Grafika
 - Pohledy `stage/stage.js` a `flat.js` mají stejné rozhraní: `render(snímek)`, `hit`, `miss`, `ignite`, `laneAt(x)`. Herní logika je jen v `render.js`.
@@ -169,6 +179,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 |---|---|---|
 | `tests/check_imports.mjs` | existence importovaných souborů a exportů, cykly v grafu importů | `node tests/check_imports.mjs` |
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
+| `tests/accidentals_test.mjs` | křížky a béčka, předvolby racku, zápis MIDI | `node tests/accidentals_test.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
 | `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, klepání na struny ve 3D i plochém pohledu, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
 | `tests/songs_schema.mjs` | pravidla katalogu: id, cesty, metadata, rozsahy not, duplicity, `offsetSec` v obou směrech (21 testů) | `node tests/songs_schema.mjs` |

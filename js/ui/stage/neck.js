@@ -1,7 +1,8 @@
 // Hmatník: dřevo, pražce, struny, tlačítka strun a noty
 import * as T from '../../../vendor/three/three.min.js';
 import { LANE_COUNT, LANE_COLORS, LANE_LABELS } from '../../config.js';
-import { letterTexture } from './textures.js';
+import { accidentalSign } from '../../game/notes.js';
+import { letterTexture, signTexture } from './textures.js';
 
 export const LANE_WIDTH = 1;
 export const LENGTH = 40;        // od linie zásahu po konec hmatníku
@@ -85,15 +86,25 @@ export function createNeck(texture) {
   });
   const colors = LANE_COLORS.map(c => new T.Color(c));
   const lens = parts[2].mesh;
+
+  // Křížky a béčka stojí na notě mírně nakloněné k hráči
+  const signs = new Map([1, -1].map(acc => {
+    const mesh = new T.InstancedMesh(new T.PlaneGeometry(.62, .62).rotateX(-.9),
+      new T.MeshBasicMaterial({ map: signTexture(accidentalSign(acc)), transparent: true, depthWrite: false }), MAX_GEMS);
+    mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 1;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    group.add(mesh);
+    return [acc, mesh];
+  }));
   const dummy = new T.Object3D();
   let count = 0;
 
   return {
     group,
 
-    beginGems() { count = 0 },
+    beginGems() { count = 0; for (const mesh of signs.values()) mesh.count = 0 },
     // missed: nota proletěla, padá z hmatníku a zhasíná
-    gem(lane, z, missed = false) {
+    gem(lane, z, missed = false, acc = 0) {
       if (count >= MAX_GEMS || z < -LENGTH) return;
       const appear = Math.min(1, (z + LENGTH) / 5);
       for (const { mesh, y } of parts) {
@@ -101,6 +112,12 @@ export function createNeck(texture) {
         dummy.scale.setScalar(.3 + .7 * appear);
         dummy.updateMatrix();
         mesh.setMatrixAt(count, dummy.matrix);
+      }
+      const sign = !missed && signs.get(acc);
+      if (sign) {
+        dummy.position.y = .46; dummy.updateMatrix();
+        sign.setMatrixAt(sign.count++, dummy.matrix);
+        sign.instanceMatrix.needsUpdate = true;
       }
       lens.setColorAt(count, missed ? new T.Color('#3a332d') : colors[lane]);
       count++;

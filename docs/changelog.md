@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Sharps and flats: hold ↑ or ↓ while recording, or tap a note in the part editor. Marked notes show ♯ or ♭ in the game.
+- Guitar rack with an amp, three cabinets, overdrive, chorus, delay, reverb and five presets. It shapes every synthesized guitar in the game.
+- MIDI export of your own song, for use with VST plugins in a DAW.
 - 3D concert stage with a rosewood fretboard, amps, drums, lights, crowd, sparks and pyrotechnics, drawn with a bundled Three.js.
 - Recording screen with a REC lamp, timer, note counter and notes that travel along the fretboard.
 - Printed gig poster for every song.

@@ -1,5 +1,6 @@
 // Syntetizovaná struna (Karplus-Strong) a přehrání jednoho tónu
 import { state } from '../core/state.js';
+import { GUITAR_OCTAVE } from '../config.js';
 
 const cache = {};
 
@@ -18,7 +19,7 @@ function stringBuffer(f) {
 export function riff(midi, len, when) {
   const ac = state.ac;
   const s = ac.createBufferSource(), v = ac.createGain(), t = when || ac.currentTime, end = t + Math.max(.25, len);
-  s.buffer = stringBuffer(440 * Math.pow(2, (midi - 12 - 69) / 12));
+  s.buffer = stringBuffer(440 * Math.pow(2, (midi - GUITAR_OCTAVE - 69) / 12));
   const vib = ac.createOscillator(), depth = ac.createGain();
   vib.frequency.value = 5.5; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(12, t + .6);
   vib.connect(depth).connect(s.detune);

@@ -29,8 +29,8 @@ eq('GAPS', O.GAPS, C.LEVEL_GAPS);
 eq('HITS', O.HITS, C.LEVEL_HITS);
 eq('NAMES', O.NAMES, C.LEVEL_SONGS);
 eq('STYLES', O.STYLES, C.SONG_STYLES);
-eq('STYLE presety', O.STYLE, C.STYLE_PRESETS);
-eq('DEF', O.DEF, C.DEFAULT_FX);
+// Zvuk (drive, cut, pedály) nahradil kytarový rack, tempo a bicí zůstávají stejné
+eq('STYLE presety', Object.fromEntries(Object.entries(O.STYLE).map(([k, { drive, cut, ...rhythm }]) => [k, rhythm])), C.STYLE_PRESETS);
 eq('COL', O.COL, C.LANE_COLORS);
 
 let cases = 0;

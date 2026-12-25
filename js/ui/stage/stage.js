@@ -41,7 +41,7 @@ export function createStage(canvas) {
 
   const scene = new T.Scene();
   scene.background = new T.Color('#0a0605');
-  scene.fog = new T.Fog('#170b07', 24, 78);
+  scene.fog = new T.Fog('#170b07', 30, 105);
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new T.RoomEnvironment(), .04).texture;
   scene.environmentIntensity = .3;
@@ -136,7 +136,7 @@ export function createStage(canvas) {
           const z = direction * (f.time - n.at) * speed;
           if (direction > 0 ? z < -LENGTH : z > 0) break;
           if ((n.done && !n.missed) || z > 3.4 || z < -LENGTH) continue;
-          neck.gem(n.lane, z, n.missed);
+          neck.gem(n.lane, z, n.missed, n.acc);
         }
         neck.endGems();
         neck.animate(f.now, f.press, sparks.ring());

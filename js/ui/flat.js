@@ -1,6 +1,7 @@
 // Náhradní plochý pohled pro prohlížeče bez WebGL
 import { LANE_COUNT, LANE_LABELS, LANE_COLORS, NOTE_SPEED } from '../config.js';
 import { settings } from '../core/settings.js';
+import { accidentalSign } from '../game/notes.js';
 
 const MAX_WIDTH = 560;
 
@@ -55,6 +56,7 @@ export function createFlat(canvas) {
         g.fillStyle = n.missed ? '#5b5048' : LANE_COLORS[n.lane];
         g.beginPath(); g.ellipse(lane * (n.lane + .5), ny, lane * .34, lane * .2, 0, 0, 7); g.fill();
         g.strokeStyle = '#fff3d6'; g.lineWidth = 3; g.stroke();
+        if (n.acc) { g.fillStyle = '#17100c'; g.font = '700 24px sans-serif'; g.fillText(accidentalSign(n.acc), lane * (n.lane + .5), ny) }
       }
     },
   };

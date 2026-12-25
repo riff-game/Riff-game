@@ -24,7 +24,7 @@ export function go(name, ...args) {
 
   if (name === 'songs') {
     songSelectionActive = true;
-  } else if (['home', 'modes', 'own', 'editor'].includes(name)) {
+  } else if (['home', 'modes', 'own', 'editor', 'rack'].includes(name)) {
     songSelectionActive = false;
   }
   return routes[name](...args);

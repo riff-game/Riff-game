@@ -40,6 +40,9 @@ export function modesScreen() {
     }],
     ['Your own song', () => go('upload'), {
       description: 'Import audio'
+    }],
+    ['Guitar rack', () => go('rack'), {
+      description: 'Amp, cabinet and pedals'
     }]
   ], () => go('home'), { screen: 'modes' });
 }

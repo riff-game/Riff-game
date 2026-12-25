@@ -1,8 +1,9 @@
 // Stisk struny (klávesnice i dotyk): nahrávání nebo vyhodnocení zásahu
 import { state } from '../core/state.js';
-import { RECORD_MIDI, HIT_WINDOW, PERFECT_WINDOW } from '../config.js';
+import { HIT_WINDOW, PERFECT_WINDOW } from '../config.js';
 import { riff } from '../audio/strings.js';
 import { guitar, miss } from './session.js';
+import { stringMidi } from './notes.js';
 import { songNow } from './clock.js';
 import { multiplier } from './scores.js';
 import { hud, say } from '../ui/hud.js';
@@ -10,10 +11,12 @@ import { hud, say } from '../ui/hud.js';
 export function press(lane) {
   if (state.paused) return;
   state.flash[lane] = performance.now();
-  if (state.rec) {
-    const t = state.ac.currentTime, midi = RECORD_MIDI[lane];
-    if (!state.rec.length) state.recT = t;
-    state.rec.push({ lane, midi, at: t - state.recT, len: .35 });
+  if (state.rec || state.jam) {
+    const t = state.ac.currentTime, acc = state.accidental, midi = stringMidi(lane, acc);
+    if (state.rec) {
+      if (!state.rec.length) state.recT = t;
+      state.rec.push({ lane, acc, midi, at: t - state.recT, len: .35 });
+    }
     state.effects.push({ kind: 'good', lane, t: performance.now() });
     riff(midi, .35);
     return;

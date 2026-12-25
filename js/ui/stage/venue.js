@@ -1,8 +1,9 @@
 // Klub kolem hmatníku: pódium, aparáty, bicí, plachta, rampa se světly, publikum
 import * as T from '../../../vendor/three/three.min.js';
+import { LENGTH } from './neck.js';
 import { cabTexture, headTexture, bannerTexture, crowdTexture, glowTexture, flameTexture, canvasTexture, boltPath } from './textures.js';
 
-const FLOOR = -1.6;
+const FLOOR = -1.6, BANNER_Y = 15;
 const WARM = ['#ffb347', '#ff6a2b', '#ffd9a0', '#ff3b1c'];
 
 const beamMaterial = color => new T.ShaderMaterial({
@@ -24,8 +25,8 @@ export function createVenue(texture) {
 
   // Podlaha a hrana pódia
   const planks = texture('planks.webp');
-  planks.wrapS = planks.wrapT = T.RepeatWrapping; planks.repeat.set(9, 5);
-  const floor = add(new T.PlaneGeometry(90, 44), new T.MeshStandardMaterial({ map: planks, roughness: .55, color: '#c9b59b' }), 0, FLOOR, -34);
+  planks.wrapS = planks.wrapT = T.RepeatWrapping; planks.repeat.set(9, 7);
+  const floor = add(new T.PlaneGeometry(90, 60), new T.MeshStandardMaterial({ map: planks, roughness: .55, color: '#c9b59b' }), 0, FLOOR, -42);
   floor.rotation.x = -Math.PI / 2;
   add(new T.BoxGeometry(90, 3, .4), tolex, 0, FLOOR - 1.5, -12);
 
@@ -47,25 +48,24 @@ export function createVenue(texture) {
     group.add(stack);
   }
 
-  // Bicí na stupínku
+  // Bicí na stupínku. Celé stojí za koncem hmatníku, jinak by kopák zakryl přijíždějící noty.
   const kit = new T.Group();
-  kit.position.set(0, FLOOR, -33); group.add(kit);
+  kit.position.set(0, FLOOR, -LENGTH - 8); kit.scale.setScalar(1.45); group.add(kit);
   add(new T.BoxGeometry(12, 1.6, 7), tolex, 0, .8, 0, kit);
   const shell = new T.MeshStandardMaterial({ color: '#a3200f', roughness: .3, metalness: .25 });
-  const skin = new T.MeshStandardMaterial({ color: '#eadfc4', roughness: .7 });
-  const drum = (r, depth, x, y, z, tilt, head = skin) => {
+  const skin = new T.MeshStandardMaterial({ color: '#b3a586', roughness: .8 });
+  const drum = (r, depth, x, y, z, tilt, rim = .06) => {
     const d = new T.Group(); d.position.set(x, y, z); d.rotation.x = tilt;
     add(new T.CylinderGeometry(r, r, depth, 36), shell, 0, 0, 0, d);
-    add(new T.CylinderGeometry(r * .97, r * .97, depth + .04, 36), head, 0, 0, 0, d);
-    for (const e of [-1, 1]) { const hoop = add(new T.TorusGeometry(r, .06, 8, 36), steel, 0, e * depth / 2, 0, d); hoop.rotation.x = Math.PI / 2 }
+    add(new T.CylinderGeometry(r * .97, r * .97, depth + .04, 36), skin, 0, 0, 0, d);
+    for (const e of [-1, 1]) { const hoop = add(new T.TorusGeometry(r, rim, 10, 40), steel, 0, e * depth / 2, 0, d); hoop.rotation.x = Math.PI / 2 }
     kit.add(d);
   };
-  // Kopák stojí přesně tam, odkud přijíždějí noty, proto je tmavší
-  drum(1.55, 1.5, 0, 3.15, 1.2, Math.PI / 2, new T.MeshStandardMaterial({ color: '#6e5f48', roughness: .9 }));
+  drum(1.55, 1.7, 0, 3.25, 1.1, Math.PI / 2, .13);
   drum(.75, .8, -1, 5.1, .5, .35); drum(.75, .8, 1, 5.1, .5, .35);
   drum(1, 1.3, 3, 3.3, .6, .1); drum(.8, .5, -2.8, 3.8, .8, .15);
   const logo = canvasTexture(256, 256, (g, w) => { g.fillStyle = '#17100c'; boltPath(g, w / 2, w / 2, 210); g.fill() });
-  add(new T.PlaneGeometry(2.5, 2.5), new T.MeshBasicMaterial({ map: logo, transparent: true, color: '#777' }), 0, 3.15, 2.02, kit);
+  add(new T.PlaneGeometry(2.5, 2.5), new T.MeshBasicMaterial({ map: logo, transparent: true, color: '#777' }), 0, 3.25, 1.99, kit);
   const cymbals = [[-3.6, 6.4, .3, 1.3], [3.5, 6.7, .2, 1.4], [-4.3, 4.6, 1, .8], [1.9, 7.1, -.6, 1.1]].map(([x, y, z, r]) => {
     add(new T.CylinderGeometry(.045, .045, y - 1.6, 6), steel, x, (y + 1.6) / 2, z, kit);
     const c = add(new T.CylinderGeometry(.12, r, .16, 40, 1, true), brass, x, y, z, kit);
@@ -74,8 +74,8 @@ export function createVenue(texture) {
   });
 
   // Plachta s logem
-  const banner = add(new T.PlaneGeometry(36, 18), new T.MeshStandardMaterial({ map: bannerTexture(), roughness: .95 }), 0, 11, -43);
-  add(new T.PlaneGeometry(130, 50), new T.MeshStandardMaterial({ color: '#120c0a', roughness: 1 }), 0, 14, -45);
+  const banner = add(new T.PlaneGeometry(46, 23), new T.MeshStandardMaterial({ map: bannerTexture(), roughness: .95 }), 0, BANNER_Y, -60);
+  add(new T.PlaneGeometry(170, 64), new T.MeshStandardMaterial({ color: '#120c0a', roughness: 1 }), 0, 18, -62);
 
   // Rampa a reflektory
   const bar = new T.CylinderGeometry(.1, .1, 56, 6); bar.rotateZ(Math.PI / 2);
@@ -139,7 +139,9 @@ export function createVenue(texture) {
   };
   const front = spot('#ffd9a8', 60, 0, 15, 14, 0, 0, -14, .6);
   const washes = [spot('#ff7a2e', 520, -18, 15, -6, -11, 2, -23, .75), spot('#ff7a2e', 520, 18, 15, -6, 11, 2, -23, .75)];
-  const back = spot('#ffb562', 160, 0, 17, -31, 0, 9, -43, 1);
+  const back = spot('#ffb562', 160, 0, 24, -44, 0, 12, -60, 1.1);
+
+  const kitLight = spot('#ffdcae', 90, 0, 16, -30, 0, 3, -LENGTH - 7, .5);
 
   let fire = 0;
   return {
@@ -161,10 +163,11 @@ export function createVenue(texture) {
       }
       washes.forEach((l, i) => { l.intensity = 80 + energy * 90 + kick * 55 * (i ? 1 : .8) });
       back.intensity = 70 + energy * 70 + kick * 40;
+      kitLight.intensity = 60 + kick * 40;
       front.intensity = 34 + energy * 10;
       cones.forEach(c => { c.position.z = 1.01 + kick * .05 });
       cymbals.forEach((c, i) => { c.rotation.z = Math.sin(t * 9 + i) * .05 * kick });
-      banner.position.y = 11 + Math.sin(t * .6) * .08;
+      banner.position.y = BANNER_Y + Math.sin(t * .6) * .08;
       smoke.forEach((s, i) => { s.position.x = ((i * 7 + t * (.5 + i % 3 * .25) + 31) % 62) - 31 });
       crowd.forEach((m, i) => {
         m.userData.middle.visible = wholeCrowd;

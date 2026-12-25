@@ -40,6 +40,16 @@ export const flameTexture = () => canvasTexture(128, 256, (g, w, h) => {
   }
 });
 
+// Posuvka na notě: tmavý znak ve světlém kolečku, čitelný na všech barvách strun
+export const signTexture = sign => canvasTexture(128, 128, (g, w) => {
+  g.fillStyle = '#fff6df'; g.beginPath(); g.arc(w / 2, w / 2, 60, 0, 7); g.fill();
+  g.fillStyle = g.strokeStyle = '#120c08'; g.lineWidth = 4;
+  g.font = '700 112px "Segoe UI Symbol", "Noto Music", "Arial Unicode MS", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const m = g.measureText(sign), y = (w + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  g.fillText(sign, w / 2, y); g.strokeText(sign, w / 2, y);
+});
+
 export const letterTexture = letter => canvasTexture(128, 128, (g, w) => {
   g.fillStyle = '#120c08';
   g.font = '88px "Dela Gothic One", Impact, sans-serif';

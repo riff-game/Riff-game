@@ -45,6 +45,10 @@ export function updateOverlay(now, mode, time) {
   set('count', wait > 0 ? Math.ceil(wait) : 0, v => { $('count').textContent = v || '' });
   set('title', wait > 0 && !state.resumeAt ? state.meta?.title ?? '' : '', v => { $('song-title').textContent = v });
 
+  set('accidental', state.accidental, v => {
+    for (const b of document.querySelectorAll('[data-acc]')) b.setAttribute('aria-pressed', String(Number(b.dataset.acc) === v));
+  });
+
   const notes = state.rec?.length ?? 0;
   set('rec', mode === 'record' ? `${notes}|${Math.floor(time)}` : '', () => {
     $('rec-time').textContent = `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;

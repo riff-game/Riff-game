@@ -1,18 +1,17 @@
 // Životní cyklus přehrávání: příprava zvuku, start, zastavení, zásah mimo notu
 import { state } from '../core/state.js';
 import { $ } from '../utils/dom.js';
-import { DEFAULT_FX, START_DELAY } from '../config.js';
+import { START_DELAY } from '../config.js';
 import { setupContext, createOutput, disconnectOutput } from '../audio/engine.js';
-import { buildAmp, filter, ownSettingsFx } from '../audio/amp.js';
+import { buildAmp, filter } from '../audio/amp.js';
 import { drums } from '../audio/drums.js';
 import { backing } from '../audio/backing.js';
 import { noVocals } from '../audio/processing.js';
 import { laneOf } from './notes.js';
 import { hud, say } from '../ui/hud.js';
 
-// Připraví zvuk (volitelně s vlastním nastavením) před přehráváním
-export async function ready(custom) {
-  state.fx = custom ? ownSettingsFx() : DEFAULT_FX;
+// Připraví zvuk před přehráváním
+export async function ready() {
   if (!state.ac) setupContext();
   await state.ac.resume();
   halt();
@@ -23,6 +22,8 @@ export async function ready(custom) {
 export function halt() {
   state.playing = false;
   state.paused = false;
+  state.jam = false;
+  state.accidental = 0;
   state.resumeAt = 0;
   disconnectOutput();
   if (state.src) { state.src.stop(); state.src = null }
@@ -35,7 +36,7 @@ export function halt() {
 // mode: 'mine' | 'inst' | 'guitar' | AudioBuffer (oddělená kytara)
 // meta: {title, key, bpm, style}; key určuje rekord, bpm a style zapnou doprovod
 export async function play(list, back, mode, credits = null, meta = null) {
-  await ready(mode === 'mine');
+  await ready();
   state.last = [list, back, mode, credits, meta];
   state.credits = credits;
   state.meta = meta;

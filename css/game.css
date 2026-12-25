@@ -49,6 +49,19 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .rec-lamp { width: 18px; height: 18px; border-radius: 50%; background: #ff2d16; box-shadow: 0 0 14px #ff2d16; animation: lamp 1.1s steps(2, jump-none) infinite; }
 @keyframes lamp { to { background: #4a130b; box-shadow: none; } }
 [data-mode="record"] .rec-plate { display: flex; }
+/* Křížek a béčko při nahrávání: nožní přepínače v rozích */
+.acc-button { display: none; position: absolute; bottom: max(28px, env(safe-area-inset-bottom)); width: 118px; height: 104px; border: 3px solid #000; background: var(--tolex); color: var(--paper); outline: 2px solid var(--paper-shade); outline-offset: -9px; box-shadow: 0 14px 30px #000a; pointer-events: auto; touch-action: none; }
+.acc-button[data-acc="-1"] { left: clamp(20px, 6vw, 110px); }
+.acc-button[data-acc="1"] { right: clamp(20px, 6vw, 110px); }
+.acc-button b { display: block; font: 700 2.9rem/1 "Segoe UI Symbol", "Noto Music", "Arial Unicode MS", sans-serif; }
+.acc-button small { color: var(--paper-shade); font-size: 1rem; }
+.acc-button[aria-pressed="true"] { background: var(--amber); color: var(--ink); transform: translateY(3px); }
+.acc-button[aria-pressed="true"] small { color: var(--ink); }
+.acc-button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+@media (pointer: coarse) { .acc-button small { display: none; } .acc-button { width: 84px; height: 84px; } }
+/* V nízkém okně by zakryly krajní struny */
+@media (max-height: 560px) { .acc-button small { display: none; } .acc-button { width: 66px; height: 66px; bottom: 10px; outline-offset: -7px; } .acc-button[data-acc="-1"] { left: 10px; } .acc-button[data-acc="1"] { right: 10px; } }
+[data-mode="record"] .acc-button { display: block; }
 [data-mode="record"] :is(.score-plate, .combo-plate) { display: none; }
 
 .hud-buttons { position: absolute; top: max(24px, env(safe-area-inset-top)); right: clamp(20px, 6vw, 110px); display: flex; gap: 12px; pointer-events: auto; }

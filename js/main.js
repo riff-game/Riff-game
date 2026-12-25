@@ -40,6 +40,38 @@ addEventListener('keydown', e => {
   if (i >= 0 && !e.repeat) press(i);
 });
 
+// Při nahrávání a brnkání drží ↑ křížek a ↓ béčko
+const ACCIDENTAL_KEYS = { ArrowUp: 1, ArrowDown: -1 };
+addEventListener('keydown', e => {
+  const acc = ACCIDENTAL_KEYS[e.code];
+  if (!acc || !(state.rec || state.jam) || e.target.closest?.('input, select')) return;
+  e.preventDefault();
+  state.accidental = acc;
+});
+addEventListener('keyup', e => {
+  if (ACCIDENTAL_KEYS[e.code] === state.accidental) state.accidental = 0;
+});
+addEventListener('blur', () => { state.accidental = 0 });
+
+// Dotykem: podržení platí, dokud prst drží; krátké klepnutí posuvku zapne natrvalo a další ji vypne
+const TAP_MS = 250;
+for (const button of document.querySelectorAll('[data-acc]')) {
+  const acc = Number(button.dataset.acc);
+  let since = 0, wasOn = false;
+  button.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    since = performance.now(); wasOn = state.accidental === acc;
+    state.accidental = acc;
+  });
+  const release = () => {
+    if (state.accidental === acc && (wasOn || performance.now() - since > TAP_MS)) state.accidental = 0;
+  };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('click', e => { if (!e.detail) state.accidental = state.accidental === acc ? 0 : acc }); // klávesnice
+}
+
 // Skrytá záložka nekreslí noty, ale zvuk by běžel dál
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.playing && (!state.paused || state.resumeAt)) go('pause');

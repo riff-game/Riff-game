@@ -225,9 +225,9 @@ def scenario_own_song(pg, c, vp):
     page.get_by_role("button", name="Finish", exact=True).click()
     page.wait_for_timeout(150)
     c.eq(f"[{vp}] editor", menu_title(page), "Your song")
-    page.get_by_role("button", name="Delay: off", exact=True).click()
-    page.wait_for_timeout(100)
-    c.eq(f"[{vp}] přepnutí pedálu", page.locator("#menu button:has-text('Delay')").first.inner_text(), "Delay: on")
+    page.get_by_role("button", name="Metal", exact=True).click()
+    c.eq(f"[{vp}] styl přepne zvuk racku", page.evaluate(
+        "import('/js/core/rack.js').then(m => m.rackInfo.preset)"), "Metal")
     page.get_by_role("button", name="Listen", exact=True).click()
     page.wait_for_timeout(400)
     c.eq(f"[{vp}] poslech", menu_title(page), "Playing…")
@@ -485,6 +485,81 @@ def scenario_flat(pg, c, vp):
     check_taps(pg.page, c, vp, "plochý pohled")
 
 
+def scenario_accidentals(pg, c, vp):
+    page = pg.page
+    page.goto(BASE)
+    for name in ("Play", "Create your own", "Record"):
+        page.get_by_role("button", name=name, exact=True).click()
+    page.wait_for_timeout(300)
+    for hold, key in (("ArrowUp", "KeyA"), (None, "KeyS"), ("ArrowDown", "KeyD")):
+        if hold:
+            page.keyboard.down(hold)
+        page.keyboard.press(key)
+        if hold:
+            page.keyboard.up(hold)
+        page.wait_for_timeout(60)
+    # Krátké klepnutí na posuvku ji nechá zapnutou, druhé ji vypne
+    sharp = page.get_by_role("button", name="Sharp", exact=True)
+    sharp.click()
+    page.keyboard.press("KeyF")
+    page.wait_for_timeout(60)
+    c.eq(f"[{vp}] posuvka svítí", sharp.get_attribute("aria-pressed"), "true")
+    sharp.click()
+    page.keyboard.press("KeyG")
+    c.eq(f"[{vp}] nahrané půltóny", page.evaluate(
+        "import('/js/core/state.js').then(m => m.state.rec.map(n => n.midi))"), [65, 67, 68, 72, 74])
+    page.click("#stop")
+    page.get_by_role("button", name="Finish", exact=True).click()
+    page.get_by_role("button", name="Part 1").click()
+    chips = page.locator(".note-chip")
+    c.eq(f"[{vp}] názvy tónů", chips.all_inner_texts(), ["E♯", "G", "A♭", "B♯", "D"])
+    page.get_by_role("button", name="Copy", exact=True).click()
+    page.get_by_role("button", name="Part 2").click()
+    chips.nth(1).click()
+    c.eq(f"[{vp}] úprava tónu", chips.nth(1).inner_text(), "G♯")
+    page.get_by_role("button", name="Back", exact=True).click()
+    c.eq(f"[{vp}] kopie nemění původní část", page.evaluate(
+        "import('/js/core/state.js').then(m => m.state.clips.map(c => c[1].midi))"), [67, 68])
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Export MIDI", exact=True).click()
+    c.eq(f"[{vp}] název MIDI souboru", download.value.suggested_filename, "riff.mid")
+    c.eq(f"[{vp}] hlavička MIDI", pathlib.Path(download.value.path()).read_bytes()[:4], b"MThd")
+
+
+def scenario_rack(pg, c, vp):
+    page = pg.page
+    page.goto(BASE)
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Guitar rack", exact=True).click()
+    preset = lambda name: page.get_by_role("button", name=name, exact=True).get_attribute("aria-pressed")
+    c.eq(f"[{vp}] výchozí předvolba", preset("Rock"), "true")
+    page.get_by_role("button", name="Clean", exact=True).click()
+    gain = page.get_by_role("slider", name="Amp Gain")
+    c.eq(f"[{vp}] předvolba nastaví knoflík", gain.input_value(), "1")
+    dial = page.locator(".rack-knob:has([aria-label='Amp Gain']) .dial").bounding_box()
+    x, y = dial["x"] + dial["width"] / 2, dial["y"] + dial["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 80, steps=4)
+    page.mouse.up()
+    c.eq(f"[{vp}] tažení otočí knoflíkem o polovinu", gain.input_value(), "6")
+    page.keyboard.press("ArrowRight")
+    c.eq(f"[{vp}] knoflík z klávesnice", gain.input_value(), "6.1")
+    c.eq(f"[{vp}] po úpravě nesvítí předvolba", preset("Clean"), "false")
+    page.get_by_role("button", name="Overdrive on", exact=True).click()
+    page.keyboard.press("KeyA")
+    page.get_by_role("button", name="Play string S, note G", exact=True).click()
+    c.eq(f"[{vp}] na rack jde brnkat klávesou i klepnutím", page.evaluate(
+        "import('/js/core/state.js').then(m => m.state.flash.map(t => t > 0))"), [True, True, False, False, False])
+    page.reload()
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Guitar rack", exact=True).click()
+    c.eq(f"[{vp}] rack přežije obnovení", [gain.input_value(), page.get_by_role(
+        "button", name="Overdrive on", exact=True).get_attribute("aria-pressed")], ["6.1", "true"])
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape z racku", menu_title(page), "How to play")
+
+
 SCENARIOS = {
     "navigace": scenario_navigation_and_game,
     "vlastni-skladba": scenario_own_song,
@@ -496,6 +571,8 @@ SCENARIOS = {
     "skore": scenario_scoring,
     "nastaveni": scenario_settings,
     "produkce": scenario_production,
+    "pultony": scenario_accidentals,
+    "rack": scenario_rack,
     "podium": scenario_stage,
     "bez-webgl": scenario_flat,
 }

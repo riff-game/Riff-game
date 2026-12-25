@@ -180,11 +180,66 @@ a { color: var(--amber); }
 #menu[data-screen="editor"] p { flex-basis: 100%; max-width: none; margin-top: 8px; }
 #menu[data-screen="editor"] .riff-action { min-width: 0; min-height: 48px; font-size: 1.2rem; }
 
+.note-strip { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+.note-chip { min-width: 52px; height: 48px; padding: 0 10px; border: 3px solid #0c0a09; border-radius: 24px; background: var(--lane); color: var(--ink); font: 700 1.35rem/1 var(--ui); box-shadow: 0 4px 8px #000a, inset 0 -4px 0 #0003; }
+.note-chip:hover { filter: brightness(1.12); }
+.note-chip:active { transform: translateY(2px); }
+
+/* Kytarový rack */
+#menu[data-screen="rack"] { gap: 14px; padding: 22px clamp(14px, 4vw, 64px) 18px; background: #0a0605cc; }
+#menu[data-screen="rack"] > h1 { font-size: clamp(1.7rem, 3.6vw, 2.8rem); }
+#menu[data-screen="rack"] .screen-content { width: min(100%, 1040px); gap: 16px; align-items: stretch; margin-bottom: auto; }
+.rack-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.rack-preset { position: relative; min-height: 44px; padding: 7px 20px 5px; border: 0; background: linear-gradient(#f6ebcf, #e2d0a4); clip-path: var(--torn); color: var(--ink); font: 400 1.2rem/1 var(--marker); }
+.rack-preset:hover { background: #fff5d8; }
+.rack-preset[aria-pressed="true"] { background: linear-gradient(#ffc04f, #e8931c); }
+.rack-preset:focus-visible { outline-offset: -5px; outline-color: var(--red); }
+
+.rack-amp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 18px 24px 22px; border: 3px solid #000; outline: 3px solid var(--paper-shade); outline-offset: -10px; background: repeating-linear-gradient(45deg, #ffffff05 0 2px, #0000 2px 5px), var(--tolex); box-shadow: 0 18px 40px #000b; }
+.amp-logo { font: 400 2.1rem/1 var(--display); color: var(--paper); }
+.amp-cabs { display: flex; gap: 6px; }
+.cab { min-height: 44px; padding: 4px 14px; border: 2px solid #000; background: #2b231d; color: var(--paper); font-weight: 700; }
+.cab:hover { background: #40342a; }
+.cab[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.amp-panel { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; padding: 16px clamp(10px, 3vw, 34px) 12px; background: var(--brass); border: 2px solid #000; color: var(--ink); }
+
+.rack-knob { display: flex; flex-direction: column; align-items: center; min-width: 66px; font-weight: 700; line-height: 1.15; }
+.rack-knob small { font-size: 1.08rem; }
+.rack-knob output { font-size: 1rem; opacity: .8; font-variant-numeric: tabular-nums; }
+.rack-knob input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.dial { position: relative; width: 62px; height: 62px; margin-bottom: 4px; border-radius: 50%; cursor: ns-resize; touch-action: none; background: repeating-conic-gradient(from -141deg, currentColor 0 2deg, #0000 2deg 28deg); }
+.dial::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #55493f, #17110d 62%); box-shadow: 0 4px 7px #0009, inset 0 0 0 2px #000; }
+.dial::after { content: ""; position: absolute; left: calc(50% - 2px); top: 8px; width: 4px; height: 19px; background: #fff3d6; transform-origin: 2px 23px; transform: rotate(var(--turn)); }
+.rack-knob input:focus-visible + small { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.pedalboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pedal { --paint: #c2341a; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; min-height: 236px; padding: 18px 8px 14px; border: 3px solid #000; border-radius: 10px; background: linear-gradient(160deg, #fff4, #fff0 40%), var(--paint); color: var(--ink); box-shadow: inset 0 -7px 0 #0004, 0 14px 26px #000a; }
+.pedal[data-pedal="drive"] { --paint: #d9582b; }
+.pedal[data-pedal="chorus"] { --paint: #4f9f97; }
+.pedal[data-pedal="delay"] { --paint: #e0b04a; }
+.pedal[data-pedal="reverb"] { --paint: #d8c79f; }
+.pedal::before { content: ""; position: absolute; top: 9px; width: 13px; height: 13px; border: 2px solid #000; border-radius: 50%; background: #3b120b; }
+.pedal.on::before { background: #ff4a22; box-shadow: 0 0 12px 2px #ff4a22; }
+.pedal-knobs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; padding-top: 12px; }
+.pedal .dial { width: 54px; height: 54px; }
+.pedal .dial::after { top: 7px; height: 16px; transform-origin: 2px 20px; }
+.pedal strong { font: 400 1.35rem/1 var(--display); }
+.footswitch { width: 54px; height: 54px; border: 3px solid #000; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff, #b9b3a8 34%, #6b655c 72%); box-shadow: 0 5px 8px #0008; }
+.footswitch:active { transform: translateY(3px); box-shadow: 0 1px 3px #0008; }
+.rack-strings { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; }
+.try-string { width: 54px; height: 54px; border: 4px solid #0c0a09; border-radius: 50%; outline: 3px solid #d8d2c8; background: var(--lane); color: var(--ink); font: 400 1.25rem/1 var(--display); touch-action: none; box-shadow: 0 6px 12px #000a, inset 0 -5px 0 #0003; }
+.try-string:active { transform: translateY(3px); }
+.try-string:focus-visible { outline-color: var(--amber); }
+
 @media (max-width: 1080px) {
   .song-detail { grid-template: "poster" auto "title" auto "artist" auto "stats" auto "rights" auto "note" auto "play" auto / minmax(0, 1fr); align-content: start; }
   .poster { max-width: min(100%, calc((100vh - 530px) * .75)); min-width: 150px; }
 }
 @media (max-width: 760px) {
+  .rack-amp { padding: 16px 16px 18px; }
+  .amp-panel { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 4px; }
+  .pedalboard { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rack-strings { justify-content: space-between; gap: 4px; }
   #menu { background: linear-gradient(#0a060590, #0a0605e0 60%); }
   #menu[data-screen="songs"] .screen-content { flex: none; }
   #menu[data-screen="songs"] { background: #0a0605c0; }
