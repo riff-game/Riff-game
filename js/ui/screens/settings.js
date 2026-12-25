@@ -8,7 +8,7 @@ import { go } from '../navigation.js';
 import { show } from '../menu.js';
 
 const FIELDS = [
-  ['volume', 'Volume', v => `${v} %`, 'Applies to the game, songs and drums.'],
+  ['volume', 'Volume', v => `${v} %`, 'Applies to every sound in the game.'],
   ['music', 'Menu music', v => `${v} %`, 'Plays in the menus only.'],
   ['speed', 'Note speed', v => `${(v / 100).toFixed(1)}×`, 'Faster notes are further apart and easier to read.'],
   ['graphics', 'Graphics', v => ['Low', 'Auto', 'High'][v], 'Auto lowers the detail when the game does not run smoothly.'],
@@ -35,6 +35,7 @@ export function settingsScreen(back = () => go('home')) {
     const input = document.createElement('input');
     Object.assign(input, { type: 'range', min, max, step, value: settings[name] });
     input.setAttribute('aria-label', title);
+    input.dataset.setting = name;
     input.addEventListener('input', () => {
       value.textContent = format(setSetting(name, Number(input.value)));
       if (name === 'volume') applyVolume();

@@ -693,6 +693,78 @@ def scenario_duel(pg, c, vp):
     c.eq(f"[{vp}] mimo duel tabule zmizí", page.locator("#versus").is_hidden(), True)
 
 
+def scenario_button_sounds(pg, c, vp):
+    """Zvuky tlačítek: každý druh tlačítka má svůj, struny v racku a ztlumená hra žádný."""
+    page = pg.page
+    page.add_init_script("""window.played = [];
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...a) { played.push([this.buffer.duration, this.context]); return start.apply(this, a) };""")
+    page.goto(BASE)
+    heard = lambda: page.evaluate("""async () => {
+        const { SOUNDS } = await import('/js/audio/uiSounds.js');
+        const { state } = await import('/js/core/state.js');
+        return played.splice(0).filter(([, ac]) => ac !== state.ac).map(([d]) => Object.keys(SOUNDS).find(n => Math.abs(SOUNDS[n][0] - d) < .002) ?? d);
+    }""")
+    page.get_by_role("button", name="Play").click()
+    c.eq(f"[{vp}] tlačítko brnkne", heard(), ["click"])
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] návrat klávesou Escape", heard(), ["back"])
+    page.locator("#music-toggle").click()
+    c.eq(f"[{vp}] vypínač cvakne", heard(), ["toggle"])
+    page.get_by_role("button", name="Play").click()
+    page.get_by_role("button", name="Guitar rack").click()
+    heard()
+    page.locator(".try-string").first.click()
+    c.eq(f"[{vp}] struna v racku hraje sama", heard(), [])
+    page.get_by_role("button", name="Back").click()
+    page.get_by_role("button", name="Multiplayer").click()
+    page.get_by_role("button", name="Same device").click()
+    heard()
+    page.locator(".song-play").click()
+    c.eq(f"[{vp}] skladba začne akordem", heard(), ["start"])
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Settings").click()
+    c.eq(f"[{vp}] tlačítka zní i v pauze", heard(), ["click"])
+    page.get_by_role("slider", name="Volume", exact=True).fill("0")
+    page.get_by_role("button", name="Back").click()
+    c.eq(f"[{vp}] nulová hlasitost je ztlumí", heard(), [])
+
+
+def scenario_music_panel(pg, c, vp):
+    """Panel hudby je na všech obrazovkách, kde hudba hraje, a nic nezakrývá."""
+    page = pg.page
+    size = page.viewport_size
+    page.goto(BASE)
+    sizes = [(1878, 920), (1281, 720), (1100, 700), (800, 900)] if vp == "desktop" else [(390, 700), (360, 640), (844, 340), (667, 331)]
+    covered = []
+    for name in ("home", "modes", "settings", "resumeSongs", "upload", "duel", "localDuel"):
+        page.evaluate(f"import('/js/ui/navigation.js').then(m => m.go('{name}'))")
+        for width, height in sizes:
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_timeout(60)
+            found = page.evaluate("""() => {
+                const panel = document.querySelector('#music-panel'), a = panel.getBoundingClientRect();
+                if (panel.hidden) return ['panel chybí'];
+                if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) return ['panel mimo obrazovku'];
+                return [...document.querySelectorAll('#menu h1, #menu button:not(.song-entry), #menu input, #menu p, #menu select, #menu .song-carousel, #menu .duel-songs, #menu .setlist-tools, #menu .song-title, #menu .setting')].filter(n => {
+                    const b = n.getBoundingClientRect();
+                    return getComputedStyle(n).clipPath === 'none' && b.width > 2 && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+                }).map(n => n.className + ' ' + n.textContent.trim().slice(0, 20));
+            }""")
+            if found:
+                covered.append(f"{name} {width}×{height}: {found}")
+    c.eq(f"[{vp}] panel je všude a nic nezakrývá", covered, [])
+    page.set_viewport_size(size)
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('settings'))")
+    page.locator("#music-volume").evaluate("n => { n.value = 25; n.dispatchEvent(new Event('input')) }")
+    page.wait_for_timeout(200)
+    c.eq(f"[{vp}] posuvník v nastavení jde s panelem", page.locator(".setting output").nth(1).inner_text(), "25 %")
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('rack'))")
+    page.wait_for_timeout(100)
+    c.eq(f"[{vp}] v racku hudba mlčí, panel není", page.locator("#music-panel").is_visible(), False)
+
+
 def scenario_two_windows(pg, c, vp):
     """Hra ve dvou oknech: hudba hraje jen v tom, které hráč používá."""
     first = pg.page
@@ -823,6 +895,8 @@ def scenario_online_duel(pg, c, vp):
 
 SCENARIOS = {
     "hudba": scenario_music,
+    "zvuky-tlacitek": scenario_button_sounds,
+    "panel-hudby": scenario_music_panel,
     "dve-okna": scenario_two_windows,
     "klavesy": scenario_keys,
     "duel": scenario_duel,

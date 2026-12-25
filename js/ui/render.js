@@ -86,8 +86,9 @@ function draw(now) {
   players.forEach((player, i) => playEffects(player, i, now, still));
 
   const beat = mode === 'menu' ? MENU_BEAT : knownBeat();
-  lobbyMusic(mode === 'menu' && !QUIET_SCREENS.has($('menu').dataset.screen));
-  updateMusicPanel(now);
+  const musical = mode === 'menu' && !QUIET_SCREENS.has($('menu').dataset.screen);
+  lobbyMusic(musical);
+  updateMusicPanel(now, musical && !$('menu').hidden && $('menu').scrollTop < 8); // posunutý obsah by panel zakryl
   const clock = mode === 'menu' ? lobbyTime() ?? now / 1000 : time;
   const multipliers = players.map(p => mode === 'play' ? multiplier(p.combo) : 1), m = Math.max(...multipliers);
   multipliers.forEach((v, i) => {

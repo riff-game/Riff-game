@@ -9,6 +9,7 @@ import { stopRec } from './ui/screens/ownSong.js';
 import { finish } from './ui/screens/results.js';
 import { continueSong } from './ui/screens/pause.js';
 import { claimMusic, unlockMusic, lobbyMusic } from './audio/lobby.js';
+import { setupUiSounds } from './audio/uiSounds.js';
 import { CODE_PATTERN } from './game/protocol.js';
 import { setupMusicPanel } from './ui/musicPanel.js';
 import { readKeyLabels } from './ui/keyLabels.js';
@@ -97,6 +98,7 @@ $('c').addEventListener('pointerdown', e => press(...touch(e.clientX)));
 
 readKeyLabels().then(refreshKeys);
 setupMusicPanel();
+setupUiSounds();
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
 if (CODE_PATTERN.test(invite)) go('room', invite); else go('home');
 startView();

@@ -31,17 +31,21 @@ export function setupMusicPanel() {
   };
 }
 
-// Volá smyčka hry; do stránky zapisuje jen při změně
-export function updateMusicPanel(now) {
+// Volá smyčka hry; do stránky zapisuje jen při změně. visible: obrazovka, na které hudba hraje
+export function updateMusicPanel(now, visible) {
   if (!musicBlocked()) blockedSince = 0; else blockedSince ||= now;
   const blocked = blockedSince > 0 && now - blockedSince > BLOCKED_MS;
-  const playing = lobbyTime() !== null, state = `${settings.music}|${playing}|${blocked}`;
+  const playing = lobbyTime() !== null, state = `${settings.music}|${playing}|${blocked}|${visible}`;
   if (state === shown) return;
   shown = state;
+  $('music-panel').hidden = !visible;
   $('music-panel').classList.toggle('playing', playing);
   $('music-panel').classList.toggle('blocked', blocked);
   document.querySelector('.music-label').textContent = blocked ? CLICK : 'Music';
   $('music-toggle').setAttribute('aria-label', blocked ? `Music: ${CLICK}` : 'Music');
   $('music-toggle').setAttribute('aria-pressed', String(settings.music > 0));
   $('music-volume').value = settings.music;
+  // Posuvník v nastavení ukazuje totéž
+  const slider = document.querySelector('#menu input[data-setting="music"]');
+  if (slider && Number(slider.value) !== settings.music) { slider.value = settings.music; slider.dispatchEvent(new Event('input')) }
 }

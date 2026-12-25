@@ -6,11 +6,14 @@ import { cabTexture, headTexture, bannerTexture, crowdTexture, glowTexture, flam
 const FLOOR = -1.6, BANNER_Y = 15;
 const WARM = ['#ffb347', '#ff6a2b', '#ffd9a0', '#ff3b1c'];
 
+const LAMP_Y = 17.8, LAMP_Z = -27.6;
+
+// Kužel světla: u lampy nejjasnější, těsně nad podlahou se rozplyne do kaluže
 const beamMaterial = color => new T.ShaderMaterial({
   uniforms: { color: { value: new T.Color(color) }, power: { value: .3 } },
   transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
-  vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform vec3 color; uniform float power; varying vec2 vUv; varying vec3 vN, vV; void main() { float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float fall = pow(vUv.y, 1.7); gl_FragColor = vec4(color * edge * fall * power, 1.); }',
+  vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; varying float vY; void main() { vUv = uv; vY = (modelMatrix * vec4(position, 1.)).y; vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+  fragmentShader: `uniform vec3 color; uniform float power; varying vec2 vUv; varying vec3 vN, vV; varying float vY; void main() { float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float fall = (.3 + .7 * pow(vUv.y, 3.)) * smoothstep(${FLOOR.toFixed(2)}, ${(FLOOR + 6).toFixed(2)}, vY); gl_FragColor = vec4(color * edge * fall * power, 1.); }`,
 });
 
 export function createVenue(texture) {
@@ -84,21 +87,28 @@ export function createVenue(texture) {
   for (let i = 0; i < 46; i++) { const r = add(rung, steel, -27.6 + i * 1.22, 19, -27.7); r.rotation.z = i % 2 ? .75 : -.75 }
 
   const can = new T.CylinderGeometry(.42, .55, 1.3, 16, 1, true), bulb = new T.CircleGeometry(.46, 20);
-  const cone = new T.CylinderGeometry(.45, 2.7, 32, 40, 1, true); cone.translate(0, -16, 0);
+  const cone = new T.CylinderGeometry(.45, 2.2, 23, 40, 1, true); cone.translate(0, -11.5, 0);
+  const glow = glowTexture(), puddle = new T.PlaneGeometry(1, 1); puddle.rotateX(-Math.PI / 2);
+  const light = (color, opacity) => ({ map: glow, color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending });
   bulb.rotateX(Math.PI / 2);
   const beams = Array.from({ length: 10 }, (_, i) => {
     const x = (i - 4.5) * 5.2, color = WARM[i % 4];
-    const head = new T.Group(); head.position.set(x, 17.8, -27.6);
+    const head = new T.Group(); head.position.set(x, LAMP_Y, LAMP_Z);
     add(can, tolex, 0, .2, 0, head);
     const lamp = add(bulb, new T.MeshBasicMaterial({ color, side: T.DoubleSide }), 0, -.35, 0, head);
     const beam = add(cone, beamMaterial(color), 0, -.3, 0, head);
-    beam.renderOrder = 2;
+    // Před publikem: jeho průhledné obrázky by jinak kužel uřízly
+    beam.renderOrder = -1;
+    const halo = new T.Sprite(new T.SpriteMaterial(light(color, .5)));
+    halo.position.y = -.5; halo.renderOrder = -1; head.add(halo);
+    const pool = add(puddle, new T.MeshBasicMaterial(light(color, .5)), x, FLOOR + .03, LAMP_Z);
+    pool.renderOrder = -1;
     group.add(head);
-    return { head, beam, lamp, color: new T.Color(color), phase: i * 1.7, x };
+    return { head, beam, lamp, halo, pool, color: new T.Color(color), phase: i * 1.7, x };
   });
 
   // Kouř
-  const smokeMap = glowTexture();
+  const smokeMap = glow;
   const smoke = Array.from({ length: 9 }, (_, i) => {
     const s = new T.Sprite(new T.SpriteMaterial({ map: smokeMap, color: i % 3 ? '#7a3a1c' : '#54402f', transparent: true, opacity: .16, depthWrite: false, blending: T.AdditiveBlending }));
     s.scale.set(26, 11, 1); s.position.set((i - 4) * 7, FLOOR + 1 + i % 3, -15 - (i * 5) % 17);
@@ -159,9 +169,14 @@ export function createVenue(texture) {
         const spread = .5 + energy * .35;
         b.head.rotation.z = Math.sin(t * (.35 + energy * .5) + b.phase) * .28 * spread - b.x * .012;
         b.head.rotation.x = -.06 + Math.sin(t * .5 + b.phase * 2.1) * .1;
-        const power = .16 + energy * .28 + kick * (.08 + energy * .25);
+        const power = .3 + energy * .3 + kick * (.1 + energy * .25);
         b.beam.material.uniforms.power.value = power;
         b.lamp.material.color.copy(b.color).multiplyScalar(1 + power * 5);
+        b.halo.material.opacity = Math.min(1, power * 1.3); b.halo.scale.setScalar(3 + power * 2.5);
+        // Kaluž leží tam, kam lampa míří
+        const { x: rx, z: rz } = b.head.rotation, reach = (LAMP_Y - FLOOR) / (Math.cos(rx) * Math.cos(rz));
+        b.pool.position.x = b.x + reach * Math.sin(rz); b.pool.position.z = LAMP_Z - reach * Math.cos(rz) * Math.sin(rx);
+        b.pool.scale.set(9, 1, 11); b.pool.material.opacity = Math.min(1, power * 1.6);
       }
       washes.forEach((l, i) => { l.intensity = 80 + energy * 90 + kick * 55 * (i ? 1 : .8) });
       back.intensity = 70 + energy * 70 + kick * 40;

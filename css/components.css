@@ -55,9 +55,9 @@
 .key-strip { display: flex; gap: 12px; }
 .key-strip > * { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--lane); color: var(--ink); font: 400 1.25rem/1 var(--display); border: 4px solid #0c0a09; outline: 3px solid #d8d2c8; box-shadow: 0 6px 12px #000a, inset 0 -5px 0 #0003; }
 
-/* Hudba: jen na obrazovkách, kde je vpravo nahoře místo */
-#music-panel { display: none; position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); right: clamp(14px, 5vw, 80px); align-items: center; gap: 14px; padding: 8px 18px 8px 10px; background: var(--tolex); border: 3px solid #000; outline: 2px solid var(--paper-shade); outline-offset: -7px; box-shadow: 0 10px 22px #000a; }
-#menu:is([data-screen="home"], [data-screen="modes"], [data-screen="duel"], [data-screen="duel-setup"]):not([hidden]) ~ #music-panel { display: flex; }
+/* Hudba: na všech obrazovkách, kde hraje */
+#music-panel { display: flex; position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); right: clamp(14px, 5vw, 80px); align-items: center; gap: 14px; padding: 8px 18px 8px 10px; background: var(--tolex); border: 3px solid #000; outline: 2px solid var(--paper-shade); outline-offset: -7px; box-shadow: 0 10px 22px #000a; }
+#music-panel[hidden] { display: none; }
 #music-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; color: var(--paper); font-weight: 700; font-size: 1.15rem; }
 #music-toggle:hover { color: #fff; }
 #music-toggle[aria-pressed="false"] { color: var(--paper-shade); }
@@ -75,17 +75,23 @@
 #music-volume::-moz-range-thumb { box-sizing: border-box; width: 17px; height: 30px; border: 2px solid #000; border-radius: 0; background: linear-gradient(90deg, #f8edd0 38%, #c2341a 38% 62%, #d9c79c 62%); }
 #music-panel :focus-visible { outline: 3px solid var(--amber); outline-offset: 0; }
 
-@media (max-width: 760px), (max-height: 560px) {
+@media (max-width: 1080px), (max-height: 560px) {
   #music-panel { top: max(10px, env(safe-area-inset-top)); gap: 4px; padding: 2px 12px 2px 4px; outline-offset: -6px; }
   .music-label { display: none; }
   #music-volume { width: 78px; }
-  #menu:not([data-screen="duel-setup"]) ~ .blocked .music-label { display: inline; }
+  #menu:not([data-screen="duel-setup"], [data-screen="songs"]) ~ .blocked .music-label { display: inline; }
   .blocked #music-volume { display: none; }
 }
-/* Vedle nadpisu duelu zbývá na telefonu místo jen na vypínač */
+/* Výběr skladeb má vpravo nahoře trsátka: panel stojí vedle nich, v menším okně dole v řádku s Back */
+#menu[data-screen="songs"] ~ #music-panel { right: calc(clamp(14px, 4vw, 64px) + 500px); }
+@media (max-width: 1280px) {
+  #menu[data-screen="songs"] ~ #music-panel { top: auto; bottom: 12px; right: clamp(14px, 4vw, 64px); padding-block: 0; }
+}
+/* Vedle nadpisu zbývá na telefonu místo jen na vypínač */
 @media (max-width: 760px) {
-  #menu[data-screen="duel-setup"] ~ #music-panel { padding: 2px 4px; }
-  #menu[data-screen="duel-setup"] ~ #music-panel #music-volume { display: none; }
+  #menu[data-screen="songs"] ~ #music-panel { top: max(10px, env(safe-area-inset-top)); bottom: auto; }
+  #menu:is([data-screen="duel-setup"], [data-screen="songs"]) ~ #music-panel { padding: 2px 4px; }
+  #menu:is([data-screen="duel-setup"], [data-screen="songs"]) ~ #music-panel #music-volume { display: none; }
 }
 
 /* Pauza */
@@ -223,7 +229,7 @@ a { color: var(--amber); }
   .setting:nth-child(n + 2) { border-top: 2px solid #17100c55; }
 }
 @media (max-height: 560px) {
-  #menu[data-screen="settings"] .riff-back { position: absolute; top: 8px; right: max(14px, env(safe-area-inset-right)); margin: 0; min-height: 34px; padding-block: 2px; }
+  #menu[data-screen="settings"] .riff-back { position: absolute; top: 12px; right: calc(clamp(14px, 5vw, 80px) + 166px); margin: 0; min-height: 34px; padding-block: 2px; }
   #menu[data-screen="settings"] .screen-content { position: relative; }
   .setting { padding: 4px 0 0; }
   .setting input { height: 34px; }

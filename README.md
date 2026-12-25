@@ -66,6 +66,7 @@ js/
   audio/drums.js        bicí
   audio/backing.js      doprovod herních skladeb (odpočet, bicí, basa)
   audio/lobby.js        hudba do menu (hotová smyčka assets/music/lobby.mp3)
+  audio/uiSounds.js     zvuky tlačítek (spočítané ve hře, bez souborů)
   audio/processing.js   potlačení vokálů, rozdělení stereo kanálů
   audio/analysis.js     odhad not z nahrávky (detekce nástupů a výšky)
   game/compose.js       generování herních skladeb (deterministické podle úrovně)
@@ -219,6 +220,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/accidentals_test.mjs` | křížky a béčka, předvolby racku, zápis MIDI | `node tests/accidentals_test.mjs` |
 | `tests/keys_test.mjs` | volbu kláves: prohození obsazené, nepovolené klávesy, výchozí stav | `node tests/keys_test.mjs` |
+| `tests/ui_sounds_test.mjs` | zvuky tlačítek: délka, hlasitost, čistý konec | `node tests/ui_sounds_test.mjs` |
 | `tests/duel_test.mjs` | zprávy online duelu, kódy místností, stejné skladby na obou stranách | `node tests/duel_test.mjs` |
 | `tests/e2e/room_server.mjs` | server místností přes skutečná spojení: vstup, plná místnost, start, skóre, návrat po výpadku, neveřejné soubory | `npx wrangler dev`, ve druhém okně `node tests/e2e/room_server.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
