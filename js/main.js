@@ -8,7 +8,7 @@ import { press } from './game/input.js';
 import { stopRec } from './ui/screens/ownSong.js';
 import { finish } from './ui/screens/results.js';
 import { continueSong } from './ui/screens/pause.js';
-import { unlockMusic, lobbyMusic } from './audio/lobby.js';
+import { claimMusic, unlockMusic, lobbyMusic } from './audio/lobby.js';
 import { CODE_PATTERN } from './game/protocol.js';
 import { setupMusicPanel } from './ui/musicPanel.js';
 import { readKeyLabels } from './ui/keyLabels.js';
@@ -83,8 +83,9 @@ for (const button of document.querySelectorAll('[data-acc]')) {
   button.addEventListener('click', e => { if (!e.detail) state.accidental = state.accidental === acc ? 0 : acc }); // klávesnice
 }
 
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockMusic, { capture: true });
-addEventListener('load', unlockMusic);
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { claimMusic(); unlockMusic() }, { capture: true });
+addEventListener('load', () => { claimMusic(); unlockMusic() });
+addEventListener('focus', claimMusic);
 
 // Skrytá záložka nekreslí noty, ale zvuk by běžel dál
 document.addEventListener('visibilitychange', () => {

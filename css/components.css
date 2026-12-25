@@ -67,6 +67,7 @@
 .playing .music-bars i:nth-child(2) { animation-duration: .652s; }
 .playing .music-bars i:nth-child(3) { animation-duration: .978s; }
 .playing .music-bars i:nth-child(4) { animation-duration: 1.63s; }
+.blocked .music-label { color: var(--amber); }
 @keyframes bars { 0%, 100% { clip-path: inset(70% 0 0); } 12% { clip-path: inset(4% 0 0); } 45% { clip-path: inset(52% 0 0); } 60% { clip-path: inset(24% 0 0); } }
 [aria-pressed="false"] > .music-bars::after { content: ""; position: absolute; left: -3px; right: -3px; top: 10px; height: 4px; background: #ff5a2a; transform: rotate(-42deg); }
 #music-volume { appearance: none; width: 130px; height: 44px; margin: 0; background: linear-gradient(#000, #3a3029) center / 100% 7px no-repeat; cursor: pointer; }
@@ -78,6 +79,8 @@
   #music-panel { top: max(10px, env(safe-area-inset-top)); gap: 4px; padding: 2px 12px 2px 4px; outline-offset: -6px; }
   .music-label { display: none; }
   #music-volume { width: 78px; }
+  #menu:not([data-screen="duel-setup"]) ~ .blocked .music-label { display: inline; }
+  .blocked #music-volume { display: none; }
 }
 /* Vedle nadpisu duelu zbývá na telefonu místo jen na vypínač */
 @media (max-width: 760px) {

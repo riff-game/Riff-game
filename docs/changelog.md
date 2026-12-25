@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tab icon drawn as a guitar pick with the bolt from the game logo.
 - Keys can be changed for both players, in Settings and on the multiplayer screens.
 - Menu music starts by itself where the browser allows sound without a click.
+- Menu music plays only in the window in use when the game is open more than once, and the panel says when the browser waits for a click.
 - Music panel in the menu with an on/off button and a volume fader.
 - Menu music with its own volume setting. It stays silent during songs, recording and in the guitar rack.
 - Cloudflare configuration for the site and the room server. Tests, tools and docs are no longer published with the game.

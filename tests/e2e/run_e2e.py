@@ -683,6 +683,23 @@ def scenario_duel(pg, c, vp):
     c.eq(f"[{vp}] mimo duel tabule zmizí", page.locator("#versus").is_hidden(), True)
 
 
+def scenario_two_windows(pg, c, vp):
+    """Hra ve dvou oknech: hudba hraje jen v tom, které hráč používá."""
+    first = pg.page
+    first.goto(BASE)
+    wait_music(first, True)
+    second = pg.ctx.new_page()
+    second.goto(BASE)
+    wait_music(second, True)
+    wait_music(first, False)
+    c.eq(f"[{vp}] nové okno hudbu převezme", [first.evaluate(MUSIC_PLAYS), second.evaluate(MUSIC_PLAYS)], [False, True])
+    first.locator("h1").click(force=True)
+    wait_music(first, True)
+    wait_music(second, False)
+    c.eq(f"[{vp}] klepnutí ji vrátí do prvního", [first.evaluate(MUSIC_PLAYS), second.evaluate(MUSIC_PLAYS)], [True, False])
+    second.close()
+
+
 def scenario_keys(pg, c, vp):
     """Změna kláves v nastavení i v duelu; nová klávesa hraje, stará ne."""
     page = pg.page
@@ -796,6 +813,7 @@ def scenario_online_duel(pg, c, vp):
 
 SCENARIOS = {
     "hudba": scenario_music,
+    "dve-okna": scenario_two_windows,
     "klavesy": scenario_keys,
     "duel": scenario_duel,
     "online-duel": scenario_online_duel,

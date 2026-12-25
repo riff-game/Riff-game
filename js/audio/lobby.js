@@ -11,6 +11,17 @@ const LEVEL = .75;
 
 let loop = null, loading = null, source = null, gain = null, startedAt = 0, position = 0, resuming = null;
 
+// Hra otevřená ve více oknech: hudbu má jen to, které hráč používá
+const windows = 'BroadcastChannel' in globalThis ? new BroadcastChannel('riff-music') : null;
+let elsewhere = false;
+if (windows) windows.onmessage = () => { elsewhere = true };
+
+export function claimMusic() {
+  if (document.hidden) return;
+  elsewhere = false;
+  windows?.postMessage('mine');
+}
+
 async function load() {
   const response = await fetch(new URL('assets/music/lobby.mp3', document.baseURI));
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -33,6 +44,7 @@ export function applyMusicVolume() {
 
 // Volá smyčka hry každý snímek; hudba se plynule zapne nebo ztiší
 export function lobbyMusic(wanted) {
+  wanted &&= !elsewhere;
   // Po ukončení skladby z pauzy zůstal zvuk uspaný
   if (wanted && loop && state.ac.state === 'suspended' && !resuming) resuming = state.ac.resume().finally(() => { resuming = null });
   if (wanted && !source && loop && settings.music > 0 && state.ac.state === 'running') {
@@ -55,6 +67,9 @@ export function lobbyMusic(wanted) {
     source = null;
   }
 }
+
+// Prohlížeč zvuk zatím nepustil, čeká na klepnutí
+export const musicBlocked = () => settings.music > 0 && !elsewhere && state.ac?.state === 'suspended';
 
 // Čas smyčky pro světla, null = nehraje
 export const lobbyTime = () => source ? state.ac.currentTime - startedAt : null;
