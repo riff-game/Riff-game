@@ -16,7 +16,8 @@ const node = (extra = {}) => ({ connect(x) { return x }, disconnect() {}, gain: 
 class FakeAudioContext {
   constructor() { this.currentTime = 0; this.sampleRate = 22050; this.destination = {} }
   resume() { return Promise.resolve() }
-  createGain() { return node() }
+  createGain() { return node({ context: this }) }
+  createAnalyser() { return node() }
   createBiquadFilter() { return node() }
   createWaveShaper() { return node() }
   createDelay() { return node() }

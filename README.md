@@ -66,7 +66,9 @@ js/
   audio/drums.js        bicí
   audio/backing.js      doprovod herních skladeb (odpočet, bicí, basa)
   audio/lobby.js        hudba do menu (hotová smyčka assets/music/lobby.mp3)
-  audio/uiSounds.js     zvuky tlačítek (spočítané ve hře, bez souborů)
+  audio/samples.js      přehrávání krátkých nahrávek (assets/sounds)
+  audio/uiSounds.js     zvuky tlačítek
+  audio/beat.js         poslech basů a kopáku, podle nich se hýbe pódium
   audio/processing.js   potlačení vokálů, rozdělení stereo kanálů
   audio/analysis.js     odhad not z nahrávky (detekce nástupů a výšky)
   game/compose.js       generování herních skladeb (deterministické podle úrovně)
@@ -75,6 +77,7 @@ js/
   game/player.js        stav jednoho hráče ve skladbě
   game/protocol.js      zprávy online duelu a jejich kontrola (společné se serverem)
   game/online.js        spojení s místností, společný čas, odesílání skóre
+  game/crowd.js         nálada publika podle zásahů a výsledku
   game/session.js       příprava zvuku, start (play), pauza, stop (halt), miss, guitar
   game/clock.js         herní čas včetně nastaveného posunu (songNow)
   game/scores.js        známky, násobič a osobní rekordy
@@ -111,7 +114,7 @@ js/
   songs/catalog.js           načítání katalogu v prohlížeči (metadata při výpisu, audio při výběru)
 worker/index.js              server online místností (Cloudflare Durable Object)
 vendor/three/                Three.js (MIT), viz sekce Grafika
-assets/                      písma (OFL, Apache 2.0), textury (CC0) a ikony, licence jsou u souborů
+assets/                      písma (OFL, Apache 2.0), textury (CC0), nahrávky zvuků (CC0) a ikony, licence jsou u souborů
 songs/                       katalog skladeb (index.json, library/<id>/) – viz songs/README.md
 tools/
   add-song.mjs               přidání skladby z audio souboru (metadata, noty, manifest)
@@ -220,7 +223,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/accidentals_test.mjs` | křížky a béčka, předvolby racku, zápis MIDI | `node tests/accidentals_test.mjs` |
 | `tests/keys_test.mjs` | volbu kláves: prohození obsazené, nepovolené klávesy, výchozí stav | `node tests/keys_test.mjs` |
-| `tests/ui_sounds_test.mjs` | zvuky tlačítek: délka, hlasitost, čistý konec | `node tests/ui_sounds_test.mjs` |
+| `tests/stage_sounds_test.mjs` | nahrávky a jejich licence, rozpoznání kopáku, nálada publika | `node tests/stage_sounds_test.mjs` |
 | `tests/duel_test.mjs` | zprávy online duelu, kódy místností, stejné skladby na obou stranách | `node tests/duel_test.mjs` |
 | `tests/e2e/room_server.mjs` | server místností přes skutečná spojení: vstup, plná místnost, start, skóre, návrat po výpadku, neveřejné soubory | `npx wrangler dev`, ve druhém okně `node tests/e2e/room_server.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |

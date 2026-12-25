@@ -54,7 +54,7 @@ export function settingsScreen(back = () => go('home')) {
     const title = document.createElement('strong');
     title.className = 'key-owner';
     title.textContent = name;
-    keys.append(title, keyStrip(player, true));
+    keys.append(title, keyStrip(player));
   }
   const reset = document.createElement('button');
   reset.type = 'button';

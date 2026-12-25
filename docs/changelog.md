@@ -16,7 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Menu music plays only in the window in use when the game is open more than once, and the panel says when the browser waits for a click.
 - Stage lights reach the floor, glow at the lamps and leave pools of light on the stage.
 - Music panel is shown on every screen with menu music.
-- Buttons make guitar sounds: a muted pick, a lower one for Back, a footswitch click and a chord when a song starts.
+- The crowd reacts to how you play: cheers for the multiplier, a groan for a lost combo, boos for many misses and a verdict after the song.
+- Speakers and the kick drum move with the bass and the kick that are really playing.
+- The stage in the menu can be clicked: speakers, drums, lights, the banner and people in the crowd.
+- A S D F G buttons on the home screen press down and play a string.
+- Buttons have short, soft sounds from recordings.
 - Settings fit on one screen without scrolling.
 - Music panel in the menu with an on/off button and a volume fader.
 - Menu music with its own volume setting. It stays silent during songs, recording and in the guitar rack.

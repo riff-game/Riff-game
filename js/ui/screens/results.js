@@ -6,9 +6,13 @@ import { halt, play } from '../../game/session.js';
 import { gradeOf, getBest, saveBest } from '../../game/scores.js';
 import { show } from '../menu.js';
 import { duelResults } from './duelResults.js';
+import { crowdJudges } from '../crowd.js';
 
 export function finish() {
   halt();
+  const success = player => player.notes.length ? player.hits / player.notes.length * 100 : 0;
+  const local = state.duel && !state.duel.online;
+  crowdJudges(Math.max(success(state), local ? success(state.duel.rival) : 0), state.notes.filter(n => n.done).length);
   if (state.duel) { duelResults(); return }
 
   const total = state.notes.length;

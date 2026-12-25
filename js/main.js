@@ -15,6 +15,8 @@ import { setupMusicPanel } from './ui/musicPanel.js';
 import { readKeyLabels } from './ui/keyLabels.js';
 import { refreshKeys } from './ui/keyStrip.js';
 import { startView, touch } from './ui/render.js';
+import { releasePad, strikePad } from './ui/pads.js';
+import { setupStageTouch } from './ui/stageTouch.js';
 
 $('stop').onclick = () => {
   if (state.rec) stopRec();
@@ -48,9 +50,12 @@ addEventListener('keydown', e => {
   // Lomítko a apostrof by ve Firefoxu otevřely hledání
   if ((state.playing || state.rec || state.jam) && !e.target.closest?.('input, select')) e.preventDefault();
   if (e.repeat) return;
+  if (!key.player && !e.target.closest?.('input, select') && strikePad(key.lane)) return;
   if (!key.player) press(key.lane);
   else if (state.playing && state.duel && !state.duel.online) press(key.lane, state.duel.rival);
 });
+
+addEventListener('keyup', e => { const key = findKey(e.code); if (key && !key.player) releasePad(key.lane) });
 
 // Při nahrávání a brnkání drží ↑ křížek a ↓ béčko
 const ACCIDENTAL_KEYS = { ArrowUp: 1, ArrowDown: -1 };
@@ -99,6 +104,7 @@ $('c').addEventListener('pointerdown', e => press(...touch(e.clientX)));
 readKeyLabels().then(refreshKeys);
 setupMusicPanel();
 setupUiSounds();
+setupStageTouch();
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
 if (CODE_PATTERN.test(invite)) go('room', invite); else go('home');
 startView();

@@ -17,6 +17,10 @@ export function createFlat(canvas) {
     hit(lane, perfect, still, player = 0) { hits[player][lane] = 1 },
     miss() {},
     ignite() {},
+    poke: () => null,
+    kindAt: () => null,
+    strum() {},
+    crowd() {},
 
     laneAt(clientX) {
       const r = canvas.getBoundingClientRect(), player = count > 1 && clientX - r.left > r.width / 2 ? 1 : 0;

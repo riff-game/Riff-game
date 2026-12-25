@@ -693,24 +693,36 @@ def scenario_duel(pg, c, vp):
     c.eq(f"[{vp}] mimo duel tabule zmizí", page.locator("#versus").is_hidden(), True)
 
 
+PLAYED = """window.played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { played.push(this.buffer); return start.apply(this, a) };"""
+# Názvy nahrávek, které od minule zazněly
+HEARD = """async () => {
+    await new Promise(done => setTimeout(done, 120));
+    const { buffers } = await import('/js/audio/samples.js');
+    return played.splice(0).map(b => Object.keys(buffers).find(n => buffers[n] === b)).filter(Boolean);
+}"""
+
+
 def scenario_button_sounds(pg, c, vp):
     """Zvuky tlačítek: každý druh tlačítka má svůj, struny v racku a ztlumená hra žádný."""
     page = pg.page
-    page.add_init_script("""window.played = [];
-        const start = AudioBufferSourceNode.prototype.start;
-        AudioBufferSourceNode.prototype.start = function (...a) { played.push([this.buffer.duration, this.context]); return start.apply(this, a) };""")
-    page.goto(BASE)
-    heard = lambda: page.evaluate("""async () => {
-        const { SOUNDS } = await import('/js/audio/uiSounds.js');
-        const { state } = await import('/js/core/state.js');
-        return played.splice(0).filter(([, ac]) => ac !== state.ac).map(([d]) => Object.keys(SOUNDS).find(n => Math.abs(SOUNDS[n][0] - d) < .002) ?? d);
-    }""")
+    page.add_init_script(PLAYED)
+    page.goto(BASE, wait_until="networkidle")
+    heard = lambda: page.evaluate(HEARD)
     page.get_by_role("button", name="Play").click()
-    c.eq(f"[{vp}] tlačítko brnkne", heard(), ["click"])
+    c.eq(f"[{vp}] tlačítko cvakne", heard(), ["button-click"])
     page.keyboard.press("Escape")
-    c.eq(f"[{vp}] návrat klávesou Escape", heard(), ["back"])
+    c.eq(f"[{vp}] návrat klávesou Escape", heard(), ["button-back"])
     page.locator("#music-toggle").click()
-    c.eq(f"[{vp}] vypínač cvakne", heard(), ["toggle"])
+    c.eq(f"[{vp}] vypínač cvakne", heard(), ["button-toggle"])
+    pad = page.locator(".pad").nth(2)
+    page.keyboard.down("d")
+    c.eq(f"[{vp}] klávesa promáčkne tlačítko struny", (pad.get_attribute("class"), heard()), ("pad down", ["string-3"]))
+    page.keyboard.up("d")
+    page.wait_for_function("!document.querySelector('.pad.down')")
+    page.locator(".pad").nth(4).click()
+    c.eq(f"[{vp}] kliknutí zahraje strunu", heard(), ["string-5"])
     page.get_by_role("button", name="Play").click()
     page.get_by_role("button", name="Guitar rack").click()
     heard()
@@ -721,14 +733,67 @@ def scenario_button_sounds(pg, c, vp):
     page.get_by_role("button", name="Same device").click()
     heard()
     page.locator(".song-play").click()
-    c.eq(f"[{vp}] skladba začne akordem", heard(), ["start"])
+    c.eq(f"[{vp}] skladba má svůj začátek", heard(), ["button-start"])
     page.wait_for_function("document.querySelector('#menu').hidden")
     page.keyboard.press("Escape")
     page.get_by_role("button", name="Settings").click()
-    c.eq(f"[{vp}] tlačítka zní i v pauze", heard(), ["click"])
-    page.get_by_role("slider", name="Volume", exact=True).fill("0")
+    c.eq(f"[{vp}] tlačítka zní i v pauze", heard(), ["button-click"])
+    page.locator("#menu input").first.evaluate("n => { n.value = 0; n.dispatchEvent(new Event('input')) }")
     page.get_by_role("button", name="Back").click()
-    c.eq(f"[{vp}] nulová hlasitost je ztlumí", heard(), [])
+    c.eq(f"[{vp}] ztlumená hra mlčí", heard(), [])
+
+
+def scenario_crowd(pg, c, vp):
+    """Publikum reaguje na hru a výsledek, pódium na basy a na kliknutí."""
+    page = pg.page
+    pg.ctx.add_init_script("localStorage['riff.settings'] = '{\"graphics\":2}'")
+    page.set_viewport_size({"width": 640, "height": 420} if vp == "desktop" else {"width": 300, "height": 520})
+    page.add_init_script(PLAYED)
+    page.goto(BASE, wait_until="networkidle")
+    heard = lambda: page.evaluate(HEARD)
+    page.wait_for_function("import('/js/ui/render.js').then(m => m.stageKindAt(innerWidth - 20, innerHeight - 60)).then(k => { window.kind = k }), window.kind")
+    spots = page.evaluate("""async () => {
+        const { stageKindAt } = await import('/js/ui/render.js'), out = {};
+        for (let y = 60; y < innerHeight; y += 12) for (let x = innerWidth - 6; x > 0; x -= 14) {
+            const el = document.elementFromPoint(x, y);
+            if (el.id === 'menu') { const kind = stageKindAt(x, y); (out[kind] ??= []).push([x, y]) }
+        }
+        // Kamera se pohupuje: místo, které má kolem sebe stejný druh věci
+        for (const [kind, list] of Object.entries(out)) out[kind] = list.find(([x, y]) => [[28, 0], [-28, 0], [0, 24], [0, -24]].every(([a, b]) => list.some(p => p[0] === x + a && p[1] === y + b))) ?? list[0];
+        return out;
+    }""")
+    c.eq(f"[{vp}] v menu jde kliknout na reproduktor i člověka", ("cab" in spots, "person" in spots), (True, True))
+    page.mouse.click(*spots["cab"])
+    c.eq(f"[{vp}] reproduktor duní", heard()[:1], ["kick"])
+    page.mouse.click(*spots["person"])
+    c.eq(f"[{vp}] člověk v publiku zajásá", heard(), ["cheer-3"])
+    # Publiku se podstrčí série zásahů a chyb; samotné počítání not hlídají jiné scénáře
+    page.evaluate("""async () => {
+        const { readyCrowd, crowdWatches } = await import('/js/ui/crowd.js');
+        window.judge = (hit, n, at) => { for (let i = 0; i < n; i++) crowdWatches(0, hit, at) };
+        readyCrowd(1); played.length = 0; judge(true, 10, 1000);
+    }""")
+    page.wait_for_function("played.length")
+    c.eq(f"[{vp}] násobič rozjásá dav", "cheer-3" in heard(), True)
+    page.evaluate("judge(true, 7, 20000); played.length = 0; judge(false, 1, 40000)")
+    page.wait_for_function("played.length")
+    c.eq(f"[{vp}] ztracené combo ho zklame", "aww" in heard(), True)
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('localDuel'))")
+    page.locator(".song-play").click()
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    kicks = page.evaluate("""async () => {
+        const { heardKicks } = await import('/js/audio/beat.js'), before = heardKicks();
+        await new Promise(done => setTimeout(done, 5000));
+        return heardKicks() - before;
+    }""")
+    c.eq(f"[{vp}] pódium slyší kopák", 2 <= kicks <= 25, True)
+    page.evaluate("""async () => {
+        const { state } = await import('/js/core/state.js'), { finish } = await import('/js/ui/screens/results.js');
+        state.duel = null; state.hits = state.notes.length; state.notes.forEach(n => { n.done = true });
+        played.length = 0; finish();
+    }""")
+    page.wait_for_function("played.length")
+    c.eq(f"[{vp}] výborný výsledek sklidí ovace", "ovation" in heard(), True)
 
 
 def scenario_music_panel(pg, c, vp):
@@ -896,6 +961,7 @@ def scenario_online_duel(pg, c, vp):
 SCENARIOS = {
     "hudba": scenario_music,
     "zvuky-tlacitek": scenario_button_sounds,
+    "publikum": scenario_crowd,
     "panel-hudby": scenario_music_panel,
     "dve-okna": scenario_two_windows,
     "klavesy": scenario_keys,

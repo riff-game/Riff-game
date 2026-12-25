@@ -112,12 +112,22 @@ export function createStage(canvas) {
   }
 
   // Vodorovná poloha bodu na linii zásahu (px)
+  // Úsečka od kamery scénou za bodem obrazovky
+  const ray = (clientX, clientY) => {
+    const r = canvas.getBoundingClientRect(), x = (clientX - r.left) / r.width * 2 - 1, y = 1 - (clientY - r.top) / r.height * 2;
+    return [new T.Vector3(x, y, -1).unproject(camera), new T.Vector3(x, y, 1).unproject(camera)];
+  };
+
   const screen = x => (probe.set(x, .2, 0).project(camera).x + 1) / 2 * canvas.clientWidth;
 
   return {
     hit(lane, perfect, still, player = 0) { sides[player]?.sparks.hit(lane, perfect, still) },
     miss() { shake = 1 },
     ignite() { venue.ignite() },
+    poke: (x, y) => venue.poke(...ray(x, y)),
+    kindAt: (x, y) => venue.kindAt(...ray(x, y)),
+    strum: lane => venue.strum(lane),
+    crowd(mood) { if (mood > 0) venue.cheer(mood); else venue.boo() },
 
     laneAt(clientX) {
       const r = canvas.getBoundingClientRect();
@@ -169,7 +179,7 @@ export function createStage(canvas) {
         });
       }
       for (const { sparks } of sides) sparks.update(f.dt);
-      venue.update(seconds, f.dt, f.energy, f.pulse, f.still, !live, live && count > 1 ? DUEL_X : 0);
+      venue.update(seconds, f.dt, f.energy, f.pulse, f.bass, f.still, !live, live && count > 1 ? DUEL_X : 0);
 
       if (composer) composer.render(f.dt); else renderer.render(scene, camera);
 

@@ -1,4 +1,4 @@
-// Proužek pěti kláves hráče; s volbou edit jde každou klávesu kliknutím změnit
+// Proužek pěti kláves hráče, každou jde kliknutím změnit
 import { LANE_COLORS } from '../config.js';
 import { bindKey, playerKeys } from '../core/keys.js';
 import { keyLabel } from './keyLabels.js';
@@ -7,19 +7,16 @@ const HINT = 'Select a key to change it.';
 let waiting = null; // { player, lane } klávesy, na jejíž náhradu se čeká
 let message = HINT;
 
-export function keyStrip(player, edit = false) {
+export function keyStrip(player) {
   const strip = document.createElement('div');
   strip.className = 'key-strip';
   strip.dataset.player = player;
-  if (!edit) strip.setAttribute('aria-hidden', 'true');
   LANE_COLORS.forEach((color, lane) => {
-    const key = document.createElement(edit ? 'button' : 'span');
+    const key = document.createElement('button');
     key.style.setProperty('--lane', color);
-    if (edit) {
-      key.type = 'button';
-      key.dataset.lane = lane;
-      key.onclick = () => { waiting = { player, lane }; message = `Press a new key for string ${lane + 1}. Esc cancels.`; refreshKeys() };
-    }
+    key.type = 'button';
+    key.dataset.lane = lane;
+    key.onclick = () => { waiting = { player, lane }; message = `Press a new key for string ${lane + 1}. Esc cancels.`; refreshKeys() };
     strip.append(key);
   });
   fill(strip);
@@ -39,12 +36,11 @@ function fill(strip) {
   const player = Number(strip.dataset.player);
   [...strip.children].forEach((key, lane) => {
     const label = keyLabel(playerKeys(player)[lane]);
-    const active = waiting?.player === player && waiting.lane === lane && key.tagName === 'BUTTON';
+    const active = waiting?.player === player && waiting.lane === lane;
     key.textContent = active ? '?' : label;
     key.classList.toggle('long', !active && label.length > 1);
-    if (key.tagName !== 'BUTTON') return;
     key.classList.toggle('waiting', active);
-    key.setAttribute('aria-label', `Player ${player + 1}, string ${lane + 1}, key ${label}`);
+    key.setAttribute('aria-label', key.matches('.pad') ? `String ${lane + 1}, key ${label}` : `Player ${player + 1}, string ${lane + 1}, key ${label}`);
   });
 }
 

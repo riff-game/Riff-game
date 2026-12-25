@@ -2,6 +2,7 @@
 import { state } from '../core/state.js';
 import { settings } from '../core/settings.js';
 import { setupContext } from './engine.js';
+import { listenTo } from './beat.js';
 
 export const LOBBY_BPM = 92, LOBBY_BARS = 16;
 export const LOBBY_MARGIN = .5;  // s, přesah smyčky na obou koncích souboru
@@ -55,7 +56,7 @@ export function lobbyMusic(wanted) {
     source = state.ac.createBufferSource();
     source.buffer = loop; source.loop = true;
     source.loopStart = LOBBY_MARGIN; source.loopEnd = LOBBY_MARGIN + LENGTH;
-    source.connect(gain).connect(state.ac.destination);
+    source.connect(gain).connect(state.ac.destination); listenTo(gain);
     source.start(now, LOBBY_MARGIN + position);
     startedAt = now - position;
   } else if (source && (!wanted || settings.music === 0)) {

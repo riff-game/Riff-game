@@ -8,6 +8,8 @@ import { miss, resume } from '../game/session.js';
 import { reportScore } from '../game/online.js';
 import { finish } from './screens/results.js';
 import { LOBBY_BPM, lobbyMusic, lobbyTime } from '../audio/lobby.js';
+import { hearBeat } from '../audio/beat.js';
+import { crowdWatches, readyCrowd, takeMood } from './crowd.js';
 import { updateMusicPanel } from './musicPanel.js';
 import { updateOverlay } from './overlay.js';
 import { createStage } from './stage/stage.js';
@@ -20,7 +22,7 @@ const MENU_BEAT = 60 / LOBBY_BPM;
 const QUIET_SCREENS = new Set(['rack', 'editor', 'studio', 'play-options']);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const TOUCH_LANES = LANE_COUNT; // dotyky druhého hráče mají čísla strun 5–9
-let view = null, last = 0, lastHit = 0;
+let view = null, last = 0, lastHit = 0, song = 0;
 const lastMultiplier = [1, 1];
 
 export async function startView() {
@@ -37,6 +39,11 @@ export async function startView() {
   }
   draw(performance.now());
 }
+
+// Klikání do pódia v menu
+export const pokeStage = (x, y) => view?.poke(x, y) ?? null;
+export const stageKindAt = (x, y) => view?.kindAt(x, y) ?? null;
+export const strum = lane => view?.strum(lane);
 
 export const laneAt = clientX => view ? view.laneAt(clientX) : 0;
 
@@ -55,6 +62,7 @@ export function touch(clientX) {
 // Zpracuje nové zásahy a chyby z herní logiky
 function playEffects(player, index, now, still) {
   for (const e of player.effects.splice(0)) {
+    if (state.playing) crowdWatches(index, e.kind !== 'miss', now);
     if (e.kind === 'miss') { view.miss(); continue }
     view.hit(e.lane, e.kind === 'perfect', still, index);
     lastHit = now;
@@ -70,6 +78,7 @@ function draw(now) {
   const players = mode === 'play' && state.duel && !state.duel.online ? [state, state.duel.rival] : [state];
   let time = 0;
   if (mode === 'play') {
+    if (song !== state.t0) { song = state.t0; readyCrowd(players.length) }
     const t = songNow();
     time = t - state.t0;
     for (const player of players) for (const n of player.notes) {
@@ -96,13 +105,19 @@ function draw(now) {
     lastMultiplier[i] = v;
   });
 
-  // Bez známého tempa tepou světla podle zásahů hráče
-  const pulse = beat
+  // Pódium se hýbe podle basů a kopáku, které opravdu hrají. Když nejsou slyšet (ztlumeno, vlastní kytara), podle tempa,
+  // a bez známého tempa podle zásahů hráče.
+  const heard = mode === 'record' ? null : hearBeat(dt);
+  const pulse = heard ? heard.kick * (mode === 'menu' ? .8 : 1) : beat
     ? (1 - (clock / beat - Math.floor(clock / beat))) ** 3 * (mode === 'menu' ? .45 : state.paused ? 0 : 1)
     : Math.max(0, 1 - (now - lastHit) / 350);
 
+  const mood = takeMood();
+  if (mood !== null) view.crowd(mood);
+
   view.render({
     now, dt, mode, time, still, pulse,
+    bass: heard ? heard.bass : pulse * .8,
     players: players.map(p => ({
       notes: mode === 'play' ? p.notes : state.rec ?? [],
       press: p.flash.map(t => Math.max(0, 1 - (now - t) / PRESS_MS)),

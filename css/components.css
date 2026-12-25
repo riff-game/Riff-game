@@ -242,6 +242,13 @@ a { color: var(--amber); }
 
 /* Klávesy, které jde změnit */
 .key-strip button { padding: 0; cursor: pointer; }
+/* Tlačítka strun v úvodu: vystouplá, stiskem zajedou a pustí vlnu */
+.pads .pad { position: relative; width: 54px; height: 54px; box-shadow: 0 6px 0 color-mix(in srgb, var(--lane) 55%, #000), 0 7px 0 3px #0c0a09, 0 14px 16px #000b, inset 0 3px 0 #fff5; touch-action: manipulation; transition: transform .09s ease-out, box-shadow .09s ease-out, filter .09s ease-out; }
+.pads .pad::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 4px solid var(--lane); opacity: 0; pointer-events: none; }
+.pads .pad.down { transform: translateY(6px); filter: brightness(1.3) saturate(1.15); box-shadow: 0 0 0 #000, 0 1px 0 3px #0c0a09, 0 0 26px 4px var(--lane), inset 0 4px 7px #0006; transition-duration: .02s; }
+.pads .pad.down::after { animation: pad-wave .45s ease-out; }
+@keyframes pad-wave { from { opacity: .95; transform: scale(.9); } to { opacity: 0; transform: scale(1.75); } }
+@media (prefers-reduced-motion: reduce) { .pads .pad.down::after { animation: none; } }
 .key-strip > .long { font-size: .92rem; letter-spacing: -.04em; }
 .key-strip button:hover { filter: brightness(1.15); }
 .key-strip button:focus-visible { outline-color: var(--amber); }

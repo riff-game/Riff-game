@@ -61,7 +61,7 @@ export function localDuelScreen() {
   });
   content().append(
     element('div', 'duel-side',
-      versus(playerCard('Player 1', keyStrip(0, true)), playerCard('Player 2', keyStrip(1, true))), keyHint(),
+      versus(playerCard('Player 1', keyStrip(0)), playerCard('Player 2', keyStrip(1))), keyHint(),
       element('p', '', 'Same song, same notes. Higher score wins.'), start),
     songPicker(local, (level, index) => { local = { level, index }; localDuelScreen(); focusPick() }));
 }
@@ -136,7 +136,7 @@ function drawRoom() {
 
   const side = element('div', 'duel-side',
     versus(
-      playerCard('You', element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready, keyStrip(0, true)),
+      playerCard('You', element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready, keyStrip(0)),
       playerCard('Rival', element('small', '', !rival ? 'Not here yet' : rival.ready ? 'Ready' : 'In the room'), Boolean(rival?.ready))),
     keyHint(), line);
   if (open && !rival) {

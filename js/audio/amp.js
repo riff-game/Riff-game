@@ -30,7 +30,7 @@ const chain = (...list) => { list.reduce((a, b) => { a.connect(b); return b }); 
 
 export function buildAmp() {
   live?.stop();
-  live = createAmp(state.ac, state.out, rack);
+  live = createAmp(state.ac, state.guitar, rack);
   state.amp = live.input;
 }
 

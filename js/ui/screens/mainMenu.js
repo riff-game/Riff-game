@@ -1,6 +1,6 @@
 import { go } from '../navigation.js';
 import { show } from '../menu.js';
-import { keyStrip } from '../keyStrip.js';
+import { pads } from '../pads.js';
 
 export function homeScreen() {
   show('Riff Game', [
@@ -16,7 +16,7 @@ export function homeScreen() {
   document.getElementById('menu').prepend(logo);
 
   // Ovládání: tlačítka strun v barvách ze hry
-  document.querySelector('#menu .screen-content').append(keyStrip(0));
+  document.querySelector('#menu .screen-content').append(pads());
 }
 
 export function modesScreen() {

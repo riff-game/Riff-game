@@ -60,14 +60,14 @@ export const letterTexture = letter => canvasTexture(128, 128, (g, w) => {
 // Čelo reproboxu 4×12: pletená látka, prosvítající reproduktory a krémový lem
 export const cabTexture = () => canvasTexture(512, 512, (g, w) => {
   g.fillStyle = '#171310'; g.fillRect(0, 0, w, w);
-  for (const [x, y] of [[.28, .28], [.72, .28], [.28, .72], [.72, .72]]) {
-    const r = g.createRadialGradient(x * w, y * w, 8, x * w, y * w, w * .2);
-    r.addColorStop(0, '#2c2620'); r.addColorStop(.3, '#0a0806'); r.addColorStop(.86, '#1b1612'); r.addColorStop(.93, '#38302a'); r.addColorStop(1, '#171310');
-    g.fillStyle = r; g.beginPath(); g.arc(x * w, y * w, w * .2, 0, 7); g.fill();
-  }
   for (let y = 0; y < w; y += 5) for (let x = 0; x < w; x += 5) {
     g.fillStyle = (x + y) / 5 % 2 ? '#a08a6426' : '#00000060';
     g.fillRect(x, y, 4, 3);
+  }
+  for (const [x, y] of [[.28, .28], [.72, .28], [.28, .72], [.72, .72]]) {
+    // Otvor s kovovým košem, membrána je samostatný díl
+    g.fillStyle = '#5a5047'; g.beginPath(); g.arc(x * w, y * w, w * .208, 0, 7); g.fill();
+    g.fillStyle = '#060404'; g.beginPath(); g.arc(x * w, y * w, w * .194, 0, 7); g.fill();
   }
   g.strokeStyle = '#cdb98c'; g.lineWidth = 9; g.strokeRect(12, 12, w - 24, w - 24);
 });
@@ -109,25 +109,34 @@ export const bannerTexture = () => canvasTexture(1024, 512, (g, w, h) => {
 });
 
 // Siluety publika. seed odlišuje řady, ruce jsou nahoře u části lidí
-export const crowdTexture = seed => canvasTexture(1024, 256, (g, w, h) => {
-  let s = seed * 9301 + 49297;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = g.strokeStyle = '#fff'; // barvu dává materiál řady
-  const base = g.createLinearGradient(0, h * .72, 0, h * .95);
-  base.addColorStop(0, '#fff0'); base.addColorStop(1, '#fff');
-  g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
-  for (let x = 10; x < w - 10; x += 42 + rnd() * 26) {
-    const y = h * (.58 + rnd() * .14), r = 15 + rnd() * 4;
+// Publikum: siluety vedle sebe, poslední dvě mají ruce nahoře a použijí se při jásotu
+export const PEOPLE = 8;
+export const CHEERING = 2;
+export const crowdTexture = () => canvasTexture(2048, 512, (g, w, h) => {
+  const cell = w / PEOPLE;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0; i < PEOPLE; i++) {
+    const x = cell * (i + .5), y = h * .62, r = 33 + i % 3 * 3, happy = i >= PEOPLE - CHEERING;
+    g.fillStyle = g.strokeStyle = '#fff'; // barvu dává materiál řady
     g.beginPath(); g.ellipse(x, y, r * .82, r, 0, 0, 7); g.fill();
-    if (rnd() < .35) { g.beginPath(); g.ellipse(x, y + 8, r * 1.15, r * 1.5, 0, 0, 7); g.fill() }
-    g.beginPath(); g.moveTo(x - 36, h); g.quadraticCurveTo(x - 34, y + r + 10, x - 8, y + r + 4);
-    g.lineTo(x + 8, y + r + 4); g.quadraticCurveTo(x + 34, y + r + 10, x + 36, h); g.fill();
-    if (rnd() < .5) {
-      const side = rnd() < .5 ? -1 : 1, hx = x + side * (26 + rnd() * 10), hy = y - 48 - rnd() * 45;
-      g.lineWidth = 11; g.beginPath(); g.moveTo(x + side * 27, y + 36); g.lineTo(x + side * 35, y - 6); g.lineTo(hx, hy); g.stroke();
-      g.beginPath(); g.arc(hx, hy - 4, 8.5, 0, 7); g.fill();
-      g.lineWidth = 4.5; // zdvižené prsty
-      for (const d of rnd() < .6 ? [-6, 6] : [0]) { g.beginPath(); g.moveTo(hx + d, hy - 6); g.lineTo(hx + d * 1.3, hy - 24); g.stroke() }
-    }
+    if (i % 3 === 1) { g.beginPath(); g.ellipse(x, y + 16, r * 1.15, r * 1.5, 0, 0, 7); g.fill() }       // dlouhé vlasy
+    if (i === 3) { g.beginPath(); g.moveTo(x - 30, y - 8); g.lineTo(x - 26, y - 40); g.lineTo(x + 26, y - 40); g.lineTo(x + 30, y - 12); g.lineTo(x + 58, y - 6); g.lineTo(x + 56, y + 2); g.fill() } // kšiltovka
+    if (i === 5) for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x + k * 9 - 7, y - r * .8); g.lineTo(x + k * 11, y - r - 26 + Math.abs(k) * 5); g.lineTo(x + k * 9 + 7, y - r * .8); g.fill() } // číro
+    g.beginPath(); g.moveTo(x - 72, h); g.quadraticCurveTo(x - 68, y + r + 20, x - 16, y + r + 8);
+    g.lineTo(x + 16, y + r + 8); g.quadraticCurveTo(x + 68, y + r + 20, x + 72, h); g.fill();
+    const arm = (side, hx, hy, fingers) => {
+      g.lineWidth = 22; g.beginPath(); g.moveTo(x + side * 54, y + 72); g.lineTo(x + side * 72, y - 12); g.lineTo(hx, hy); g.stroke();
+      g.beginPath(); g.arc(hx, hy - 8, 17, 0, 7); g.fill();
+      g.lineWidth = 9;
+      for (const d of fingers) { g.beginPath(); g.moveTo(hx + d, hy - 12); g.lineTo(hx + d * 1.3, hy - 48); g.stroke() }
+    };
+    if (happy) { arm(-1, x - 62, y - 150 + i % 2 * 24, i % 2 ? [-12, 12] : [-8, 0, 8]); arm(1, x + 66, y - 168 - i % 2 * 20, i % 2 ? [-8, 0, 8] : [-12, 12]) }
+    else if (i % 2) arm(i % 4 === 1 ? 1 : -1, x + (i % 4 === 1 ? 62 : -58), y - 120 - i * 9, i === 3 ? [0] : [-12, 12]);
+    // Světlo z pódia zezadu: nahoře jasnější obrys
+    g.globalCompositeOperation = 'source-atop';
+    const rim = g.createLinearGradient(0, y - 170, 0, h);
+    rim.addColorStop(0, '#fff'); rim.addColorStop(.45, '#bbb'); rim.addColorStop(1, '#777');
+    g.fillStyle = rim; g.fillRect(cell * i, 0, cell, h);
+    g.globalCompositeOperation = 'source-over';
   }
 });

@@ -5,7 +5,8 @@ import { DEFAULT_SONG_SETTINGS } from '../config.js';
 export const state = {
   // Audio
   ac: null,          // AudioContext
-  out: null,         // hlavní výstup
+  out: null,         // výstup skladby a doprovodu, podle jeho basů se hýbe pódium
+  guitar: null,      // výstup kytary hráče
   amp: null,         // vstup řetězce kytarového zesilovače
   src: null,         // zdroj přehrávané skladby
   base: null,        // zdroj doprovodu při oddělené kytaře
