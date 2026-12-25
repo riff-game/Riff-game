@@ -26,6 +26,7 @@ a.send({ type: 'song', level: 3, index: 2 }); await wait(200); ok('skladba', b.l
 b.send({ type: 'ready', value: true }); await wait(200); ok('ready vidět', a.last('room').rival.ready && !a.last('start'));
 a.send({ type: 'ready', value: true }); await wait(300);
 ok('start oběma stejně', a.last('start')?.at === b.last('start')?.at && a.last('start').at - clock - Date.now() > 4000, a.all.at(-1)); ok('ready zrušeno', !a.last('room').ready);
+b.send({ type: 'name', value: ' Bára\u202E  ' }); await wait(300); ok('jméno vidí soupeř, bez skrytých znaků', a.last('room').rival?.name === 'Bára' && b.last('room').rival?.name === '', a.last('room'));
 a.send({ type: 'score', score: 100, combo: 1, best: 1, hits: 1, perfects: 1, evil: 'x' }); a.send('{"type":"score","score":-5}'); a.send('smetí'); await wait(300);
 ok('skóre jen soupeři a čisté', b.last('score')?.score === 100 && !('evil' in b.last('score')) && b.all.filter(m => m.type === 'score').length === 1 && !a.last('score'));
 const a2 = open(code, 'player-aaaa'); await wait(400); ok('návrat nahradí spojení', a.closed === 4410 && a2.last('room')?.host === true && a2.last('room').rival, [a.closed, a2.all]);

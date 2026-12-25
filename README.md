@@ -57,6 +57,7 @@ js/
   core/keys.js          klávesy obou hráčů uložené v prohlížeči
   core/rack.js          nastavení kytarového racku uložené v prohlížeči
   utils/dom.js          zkratka $(id)
+  utils/playerName.js   úprava jména hráče (společná se serverem)
   utils/storage.js      bezpečné čtení a zápis localStorage
   utils/db.js           IndexedDB pro uložené nahrávky (songStore)
   utils/midi.js         zápis MIDI souboru

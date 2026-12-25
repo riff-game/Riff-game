@@ -352,6 +352,13 @@ a { color: var(--amber); }
 .duel-versus > .duel-player { align-self: stretch; }
 .duel-player:last-child { outline-color: #d9431f; }
 .duel-player strong { font: 400 1.5rem/1.1 var(--display); text-align: center; }
+.duel-player strong { max-width: 100%; overflow-wrap: anywhere; }
+/* Jméno hráče: nadpis lístku, který jde přepsat; tužka napoví */
+.player-name { width: min(100%, 11.5em); min-height: 44px; padding: 4px 1.3em; border: 0; border-bottom: 3px dashed #eeddb966; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23cdb98c' d='M3 17.2V21h3.8L18 9.9 14.1 6zM20.7 7.2a1 1 0 0 0 0-1.4l-2.5-2.5a1 1 0 0 0-1.4 0L15 5.1 18.9 9z'/%3E%3C/svg%3E") right 2px center / .85em no-repeat; color: var(--paper); font: 400 1.5rem/1.1 var(--display); text-align: center; text-overflow: ellipsis; user-select: text; }
+.player-name::placeholder { color: var(--paper); opacity: 1; }
+.player-name:hover { border-color: var(--amber); }
+.player-name:focus { outline: 0; border-bottom: 3px solid var(--amber); background-color: #0006; }
+.player-name:focus::placeholder { opacity: .4; }
 .duel-player small { font-size: 1.15rem; color: var(--paper-shade); }
 .duel-player .key-strip { gap: 6px; }
 .duel-player .key-strip > .long.long { font-size: .72rem; }
@@ -419,7 +426,7 @@ a { color: var(--amber); }
   #menu[data-screen="duel-setup"] .screen-content { display: flex; flex: none; align-items: stretch; gap: 22px; }
   .duel-side { align-self: stretch; gap: 16px; }
   .duel-player { min-height: 116px; padding-inline: 4px; }
-  .duel-player strong { font-size: 1.1rem; }
+  .duel-player strong, .player-name { font-size: 1.1rem; }
   .duel-picks { justify-content: space-between; gap: 5px; padding: 4px 4px 12px; }
   .duel-songs { overflow: visible; padding-inline: 4px; }
   .duel-results { gap: 12px 18px; }
@@ -430,8 +437,10 @@ a { color: var(--amber); }
   .duel-player .key-strip > .long.long { font-size: .55rem; }
   .duel-player .key-strip { gap: 3px; }
   .duel-player .key-strip > * { width: 20px; height: 20px; border-width: 1px; outline-width: 1px; font-size: .75rem; }
-  .duel-player strong { font-size: 1.15rem; }
+  .duel-player strong, .player-name { font-size: 1.15rem; }
 }
+.duel-player .long-name { padding-inline: 1em; font: 700 1.35rem/1.1 var(--ui); }
+@media (max-width: 1080px) { .duel-player .long-name { padding-inline: 0; background-image: none; font-size: 1.15rem; } .player-name { font: 700 1.25rem/1.1 var(--ui); } }
 @media (max-height: 640px) {
   #menu[data-screen="duel-setup"] .screen-content { flex: none; }
   .duel-side { align-self: start; gap: 14px; }

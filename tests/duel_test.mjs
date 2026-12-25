@@ -2,6 +2,7 @@
 // Spuštění: node tests/duel_test.mjs
 import assert from 'node:assert/strict';
 import { CODE_LETTERS, CODE_PATTERN, PLAYER_PATTERN, parseMessage } from '../js/game/protocol.js';
+import { cleanName } from '../js/utils/playerName.js';
 import { gameSong, songTitles } from '../js/game/gameSongs.js';
 import { resetPlayer } from '../js/game/player.js';
 
@@ -24,6 +25,14 @@ test('neplatné zprávy se zahodí', () => {
     { type: 'song', level: 0, index: 10 }, { type: 'song', level: '0', index: 0 }, { type: 'score', ...score, score: -1 },
     { type: 'score', ...score, combo: 1.5 }, { type: 'score', score: 1 }]) assert.equal(parse(m), null, JSON.stringify(m));
   for (const raw of ['', '{', 'x'.repeat(301), new ArrayBuffer(8), undefined]) assert.equal(parseMessage(raw), null);
+});
+test('jména hráčů', () => {
+  assert.deepEqual(parse({ type: 'name', value: '  Žluťoučký   kůň ', evil: 1 }), { type: 'name', value: 'Žluťoučký ků' });
+  assert.equal(parse({ type: 'name', value: 5 }), null);
+  assert.equal(parse({ type: 'name', value: '' }).value, '');
+  for (const [raw, clean] of [['Kuba', 'Kuba'], ['a\u202Eb\u200B\u0000c', 'abc'], ['a\nb', 'a b'], ['x' + '\u0336'.repeat(50), 'x\u0336\u0336'], ['🎸'.repeat(20), '🎸'.repeat(12)],
+    ['\u200B \u200B', ''], [undefined, ''], [{}, ''], ['<b>hi</b>', '<b>hi</b>']]) assert.equal(cleanName(raw), clean);
+  assert.equal(cleanName(cleanName('abcdefghijk lm')), cleanName('abcdefghijk lm'));
 });
 test('kód místnosti: pět znaků bez zaměnitelných', () => {
   assert.equal(CODE_LETTERS.length, 32); // bajt % 32 je rovnoměrný

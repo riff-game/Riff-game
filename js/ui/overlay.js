@@ -1,6 +1,7 @@
 // Panely nad plátnem: násobič, řada diod, průběh skladby, hodnocení zásahu, odpočet a nahrávání
 import { state } from '../core/state.js';
 import { $ } from '../utils/dom.js';
+import { playerName, typedName } from '../core/names.js';
 import { room } from '../game/online.js';
 import { multiplier } from '../game/scores.js';
 
@@ -31,11 +32,11 @@ function versus(duel) {
   set('duel', duel ? (duel.online ? 'online' : 'local') : '', v => {
     $('hud').dataset.duel = v;
     $('versus').hidden = !v;
-    $('name-1').textContent = v === 'online' ? 'You' : 'Player 1';
   });
   if (!duel) return;
   const { rival, online } = duel, away = online && !room.rival;
-  set('name-2', !online ? 'Player 2' : away ? 'Rival left' : 'Rival', v => { $('name-2').textContent = v });
+  set('name-1', online ? typedName(0) || 'You' : playerName(0), v => { $('name-1').textContent = v });
+  set('name-2', !online ? playerName(1) : `${room.rivalName || 'Rival'}${away ? ' left' : ''}`, v => { $('name-2').textContent = v });
   [state, rival].forEach((player, i) => {
     set(`score-${i + 1}`, player.score, v => { $(`score-${i + 1}`).textContent = v });
     set(`combo-${i + 1}`, player.combo && `×${multiplier(player.combo)} · ${player.combo}`, v => { $(`combo-${i + 1}`).textContent = v || '\u00a0' });

@@ -1,5 +1,6 @@
 // Zprávy online duelu. Společné pro hru a server (worker/index.js); server přeposílá jen to, co projde.
 import { LEVELS, LEVEL_SONGS } from '../config.js';
+import { cleanName } from '../utils/playerName.js';
 
 export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // bez snadno zaměnitelných I, O, 0, 1
 export const CODE_LENGTH = 5;
@@ -24,6 +25,8 @@ export function parseMessage(raw) {
       return Number.isFinite(m.sent) ? { type: 'ping', sent: m.sent } : null;
     case 'ready':
       return typeof m.value === 'boolean' ? { type: 'ready', value: m.value } : null;
+    case 'name':
+      return typeof m.value === 'string' ? { type: 'name', value: cleanName(m.value) } : null;
     case 'song':
       return count(m.level, LEVELS.length - 1) && count(m.index, LEVEL_SONGS[m.level].split(',').length - 1)
         ? { type: 'song', level: m.level, index: m.index } : null;

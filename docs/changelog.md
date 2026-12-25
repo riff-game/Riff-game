@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Menu music plays only in the window in use when the game is open more than once, and the panel says when the browser waits for a click.
 - Stage lights reach the floor, glow at the lamps and leave pools of light on the stage.
 - Music panel is shown on every screen with menu music.
+- Players can type their names on the multiplayer screens. The names show in the score bar, in the results and to the online rival.
 - The crowd reacts to how you play: cheers for the multiplier, a groan for a lost combo, boos for many misses and a verdict after the song.
 - Speakers and the kick drum move with the bass and the kick that are really playing.
 - The stage in the menu can be clicked: speakers, drums, lights, the banner and people in the crowd.

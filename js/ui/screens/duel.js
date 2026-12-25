@@ -1,6 +1,8 @@
 // Multiplayer: rozcestník, duel u jedné klávesnice a online místnost
+import { setName, typedName } from '../../core/names.js';
+import { NAME_LENGTH } from '../../utils/playerName.js';
 import { gameSong } from '../../game/gameSongs.js';
-import { createRoom, inviteLink, joinRoom, leaveRoom, room, roomEvents, setReady, setSong } from '../../game/online.js';
+import { createRoom, inviteLink, joinRoom, leaveRoom, room, roomEvents, sendName, setReady, setSong } from '../../game/online.js';
 import { CODE_LENGTH, CODE_PATTERN } from '../../game/protocol.js';
 import { playSong } from '../../game/session.js';
 import { keyHint, keyStrip } from '../keyStrip.js';
@@ -42,9 +44,26 @@ export function duelScreen() {
   content().append(form);
 }
 
-// Lístek hráče; lamp: undefined = bez kontrolky, jinak true/false
+// Delší jméno dostane úzké písmo, aby se vešlo celé
+const fit = (node, name) => node.classList.toggle('long-name', [...name].length > 5);
+
+// Jméno se přepisuje rovnou na lístku hráče
+function nameInput(player, unnamed, onRename = () => {}) {
+  const input = element('input', 'player-name');
+  Object.assign(input, { value: typedName(player), placeholder: unnamed, maxLength: NAME_LENGTH, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+  input.setAttribute('aria-label', unnamed === 'You' ? 'Your name' : `${unnamed} name`);
+  fit(input, input.value);
+  input.oninput = () => { setName(player, input.value); fit(input, input.value) };
+  input.onchange = () => { input.value = setName(player, input.value); onRename() };
+  input.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') input.blur() };
+  return input;
+}
+
+// Lístek hráče; name: text nebo políčko se jménem; lamp: undefined = bez kontrolky, jinak true/false
 function playerCard(name, detail, lamp, keys = '') {
-  const card = element('div', 'duel-player', element('strong', '', name), keys, detail);
+  const title = typeof name === 'string' ? element('strong', '', name) : name;
+  if (title !== name) fit(title, name);
+  const card = element('div', 'duel-player', title, keys, detail);
   if (lamp !== undefined) card.append(element('i', lamp ? 'ready-lamp on' : 'ready-lamp'));
   return card;
 }
@@ -61,7 +80,7 @@ export function localDuelScreen() {
   });
   content().append(
     element('div', 'duel-side',
-      versus(playerCard('Player 1', keyStrip(0)), playerCard('Player 2', keyStrip(1))), keyHint(),
+      versus(playerCard(nameInput(0, 'Player 1'), keyStrip(0)), playerCard(nameInput(1, 'Player 2'), keyStrip(1))), keyHint(),
       element('p', '', 'Same song, same notes. Higher score wins.'), start),
     songPicker(local, (level, index) => { local = { level, index }; localDuelScreen(); focusPick() }));
 }
@@ -124,20 +143,22 @@ function drawRoom() {
   // Překreslení zachová ovládání z klávesnice
   const focused = document.activeElement?.closest?.('#menu') && document.activeElement.className;
   const lane = document.activeElement?.closest?.('.key-strip') && document.activeElement.dataset.lane;
+  const typing = document.activeElement?.matches?.('.player-name') ? document.activeElement : null;
   show('Online duel', [], leave, { screen: 'duel-setup' });
 
+  const rivalName = room.rivalName || 'Your rival';
   const { rival } = room, open = room.status === 'open';
   const status = !open ? (room.status === 'connecting' ? 'Connecting…' : 'Connection lost. Reconnecting…')
     : !rival ? 'Send the link to a friend. The room opens in their browser.'
-    : room.ready ? 'Waiting for your rival to get ready…'
-    : rival.ready ? 'Your rival is ready!' : 'The song starts when both players are ready.';
+    : room.ready ? `Waiting for ${room.rivalName || 'your rival'} to get ready…`
+    : rival.ready ? `${rivalName} is ready!` : 'The song starts when both players are ready.';
   const line = element('p', 'room-status', status);
   line.setAttribute('role', 'status');
 
   const side = element('div', 'duel-side',
     versus(
-      playerCard('You', element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready, keyStrip(0)),
-      playerCard('Rival', element('small', '', !rival ? 'Not here yet' : rival.ready ? 'Ready' : 'In the room'), Boolean(rival?.ready))),
+      playerCard(nameInput(0, 'You', sendName), element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready, keyStrip(0)),
+      playerCard(rival && room.rivalName || 'Rival', element('small', '', !rival ? 'Not here yet' : rival.ready ? 'Ready' : 'In the room'), Boolean(rival?.ready))),
     keyHint(), line);
   if (open && !rival) {
     side.append(element('div', 'invite',
@@ -150,10 +171,14 @@ function drawRoom() {
   }
   const locked = !room.host || !open;
   const picker = songPicker(room.song, (level, index) => setSong(level, index), locked);
-  if (open && !room.host) picker.prepend(element('p', 'picker-note', 'Your rival picks the song.'));
+  if (open && !room.host) picker.prepend(element('p', 'picker-note', `${rivalName} picks the song.`));
   content().append(side, picker);
 
-  if (lane) document.querySelector(`.key-strip [data-lane="${lane}"]`)?.focus();
+  if (typing) { // rozepsané jméno i s kurzorem
+    const input = document.querySelector('.player-name');
+    input.value = typing.value;
+    input.focus({ preventScroll: true }); input.setSelectionRange(typing.selectionStart, typing.selectionEnd);
+  } else if (lane) document.querySelector(`.key-strip [data-lane="${lane}"]`)?.focus();
   else if (focused?.includes('ready-button')) document.querySelector('.ready-button')?.focus();
   else if (focused?.includes('song-entry') || focused?.includes('difficulty-tab')) focusPick();
 }

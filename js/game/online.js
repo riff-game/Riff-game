@@ -1,5 +1,7 @@
 // Spojení s místností online duelu (server je ve worker/index.js)
 import { state } from '../core/state.js';
+import { typedName } from '../core/names.js';
+import { cleanName } from '../utils/playerName.js';
 import { CLOSE, CODE_LENGTH, CODE_LETTERS, HEARTBEAT, RESULT_KEYS } from './protocol.js';
 
 const HEARTBEAT_MS = 30000;
@@ -8,7 +10,7 @@ const REPORT_MS = 200;       // nejčastější odesílání skóre
 const CLOCK_SAMPLES = 6;
 
 // status: idle, connecting, open, reconnecting, nebo důvod konce: full, missing, replaced, offline
-export const room = { code: null, status: 'idle', host: false, song: { level: 0, index: 0 }, ready: false, rival: null };
+export const room = { code: null, status: 'idle', host: false, song: { level: 0, index: 0 }, ready: false, rival: null, rivalName: '' };
 export const roomEvents = { change() {}, start() {} };
 
 let socket = null, creating = false, everOpened = false, attempt = 0;
@@ -40,7 +42,7 @@ export const joinRoom = code => enter(code, false);
 
 function enter(code, create) {
   leaveRoom();
-  Object.assign(room, { code, status: 'connecting', host: create, song: { level: 0, index: 0 }, ready: false, rival: null });
+  Object.assign(room, { code, status: 'connecting', host: create, song: { level: 0, index: 0 }, ready: false, rival: null, rivalName: '' });
   creating = create; everOpened = false; attempt = 0;
   connect();
 }
@@ -73,6 +75,7 @@ function opened() {
     else sendRaw(HEARTBEAT);
   }, HEARTBEAT_MS);
   syncClock();
+  if (typedName(0)) sendName();
   if (finishMessage) sendRaw(finishMessage);
 }
 
@@ -119,6 +122,7 @@ function receive(data) {
   if (m.type === 'room') {
     if (room.status !== 'open') opened();
     Object.assign(room, { host: m.host, song: m.song, ready: m.ready, rival: m.rival });
+    if (m.rival) room.rivalName = cleanName(m.rival.name); // zůstane i po jeho odchodu
   } else if (state.duel?.online) {
     const rival = state.duel.rival;
     for (const k of RESULT_KEYS) rival[k] = m[k];
@@ -126,6 +130,8 @@ function receive(data) {
   }
   roomEvents.change();
 }
+
+export const sendName = () => send({ type: 'name', value: typedName(0) });
 
 export const setSong = (level, index) => send({ type: 'song', level, index });
 

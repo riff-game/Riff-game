@@ -1,4 +1,5 @@
 // Výsledek duelu: oba hráči vedle sebe
+import { playerName, typedName } from '../../core/names.js';
 import { state } from '../../core/state.js';
 import { reportFinish, room, roomEvents } from '../../game/online.js';
 import { gradeOf, saveBest } from '../../game/scores.js';
@@ -22,11 +23,11 @@ export function duelResults() {
 const rate = player => state.notes.length ? player.hits / state.notes.length * 100 : 0;
 
 function verdict(online, rival) {
-  if (online && !rival.finished) return room.rival ? 'Your rival is still playing' : 'Your rival left';
+  if (online && !rival.finished) return `${room.rivalName || 'Your rival'} ${room.rival ? 'is still playing' : 'left'}`;
   const lead = state.score - rival.score;
   if (!lead) return 'It is a draw!';
-  if (online) return lead > 0 ? 'You win!' : 'Your rival wins!';
-  return `Player ${lead > 0 ? 1 : 2} wins!`;
+  if (online) return lead > 0 ? 'You win!' : `${room.rivalName || 'Your rival'} wins!`;
+  return `${playerName(lead > 0 ? 0 : 1)} wins!`;
 }
 
 function column(name, player, winner) {
@@ -58,7 +59,7 @@ function draw(online, rival) {
   const song = document.createElement('strong');
   song.className = 'result-song'; song.textContent = state.meta.title;
   panel.append(song,
-    column(online ? 'You' : 'Player 1', state, done && state.score > rival.score),
-    column(online ? 'Rival' : 'Player 2', rival, done && rival.score > state.score));
+    column(online ? typedName(0) || 'You' : playerName(0), state, done && state.score > rival.score),
+    column(online ? room.rivalName || 'Rival' : playerName(1), rival, done && rival.score > state.score));
   document.querySelector('#menu .screen-content').prepend(panel);
 }

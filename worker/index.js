@@ -50,7 +50,7 @@ export class Room extends DurableObject {
     if (players.length >= MAX_PLAYERS) return CLOSE.full;
     if (room.host !== id && !players.some(p => p.player.id === room.host)) room.host = players[0]?.player.id ?? id;
     this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment({ id, ready: false });
+    ws.serializeAttachment({ id, ready: false, name: '' });
     await this.ctx.storage.put('room', room);
     await this.ctx.storage.deleteAlarm();
     this.broadcastRoom(room);
@@ -66,13 +66,15 @@ export class Room extends DurableObject {
     try { ws.send(JSON.stringify(message)) } catch { /* spojení se právě zavírá */ }
   }
 
-  broadcastRoom(room) {
+  // except: spojení, kterému se zpráva neposílá
+  broadcastRoom(room, except) {
     const players = this.players();
     for (const { ws, player } of players) {
+      if (ws === except) continue;
       const rival = players.find(p => p.ws !== ws)?.player;
       this.send(ws, {
         type: 'room', host: room.host === player.id, song: room.song,
-        ready: player.ready, rival: rival ? { ready: rival.ready } : null,
+        ready: player.ready, rival: rival ? { ready: rival.ready, name: rival.name ?? '' } : null,
       });
     }
   }
@@ -89,6 +91,11 @@ export class Room extends DurableObject {
 
     const room = await this.ctx.storage.get('room');
     if (!room) return;
+    if (message.type === 'name') {
+      ws.serializeAttachment({ ...player, name: message.value });
+      this.broadcastRoom(room, ws); // odesílatel své jméno zná
+      return;
+    }
     if (message.type === 'song') {
       if (room.host !== player.id) return;
       room.song = { level: message.level, index: message.index };
