@@ -8,6 +8,7 @@ const KEY = 'riff.settings';
 export const SETTING_LIMITS = {
   volume: { min: 0, max: 100, step: 5, value: 80 },
   speed: { min: 60, max: 200, step: 10, value: 100 },
+  graphics: { min: 0, max: 2, step: 1, value: 1 }, // 0 nízká, 1 automaticky, 2 vysoká
   offsetMs: { min: -200, max: 200, step: 5, value: 0 },
 };
 

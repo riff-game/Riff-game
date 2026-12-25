@@ -11,10 +11,10 @@ const RESUME_MS = 1500;
 export function pauseScreen() {
   if (!pause()) return;
   show('Paused', [
-    ['Continue', continueSong, { icon: 'play' }],
-    ['Restart', () => play(...state.last), { icon: 'flame' }],
-    ['Settings', () => go('settings', () => go('pause')), { icon: 'settings' }],
-    ['End song', finish, { icon: 'chart-no-axes-column' }]
+    ['Continue', continueSong],
+    ['Restart', () => play(...state.last)],
+    ['Settings', () => go('settings', () => go('pause'))],
+    ['End song', finish]
   ], null, { screen: 'pause' });
   document.querySelector('#menu .riff-action').focus();
 }

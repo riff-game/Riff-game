@@ -114,6 +114,8 @@ class Page:
             self.expected.append(m.text)  # záměrná hlášení o přeskočených položkách katalogu
         elif m.type == "error" and "Failed to load resource" in m.text and "/audio.mp3" in m.location.get("url", ""):
             self.expected.append(m.text)  # záměrné 404 pro skladbu s chybějícím audiem
+        elif "GPU stall due to ReadPixels" in m.text:
+            pass  # hlášení softwarového kreslení v headless Chromiu
         elif m.type in ("error", "warning"):
             self.errors.append(f"console.{m.type}: {m.text}")
 
@@ -331,7 +333,7 @@ def scenario_settings(pg, c, vp):
     page.reload()
     page.get_by_role("button", name="Settings", exact=True).click()
     c.eq(f"[{vp}] nastavení přežije obnovení", page.locator(".setting output").all_inner_texts(),
-         ["80 %", "1.5×", "+50 ms"])
+         ["80 %", "1.5×", "Auto", "+50 ms"])
     page.keyboard.press("Escape")
     c.eq(f"[{vp}] Escape vrací domů", menu_title(page), "Riff Game")
     start_first_song(page)
@@ -441,6 +443,48 @@ def scenario_songs_navigation_race(pg, c, vp):
          menu_title(page), previous_title)
 
 
+def check_taps(page, c, vp, view):
+    """Klepnutí na každou strunu při nahrávání musí zapsat právě tu strunu."""
+    page.goto(BASE)
+    for name in ("Play", "Create your own", "Record"):
+        page.get_by_role("button", name=name, exact=True).click()
+    # Kamera dojede k hmatníku a pruhy se ustálí
+    page.wait_for_function("""async () => {
+        const { laneAt } = await import('/js/ui/render.js');
+        const now = Array.from({ length: innerWidth }, (_, x) => laneAt(x)).join('');
+        const same = now === window.lanesBefore && now.includes('1');
+        window.lanesBefore = now;
+        return same;
+    }""", polling=1000, timeout=30000)
+    points = page.evaluate("""async () => {
+        const { laneAt } = await import('/js/ui/render.js');
+        const lanes = Array.from({ length: innerWidth }, (_, x) => laneAt(x));
+        return [0, 1, 2, 3, 4].map(l => (lanes.indexOf(l) + lanes.lastIndexOf(l)) / 2);
+    }""")
+    for x in points:
+        page.mouse.click(x, page.viewport_size["height"] * .7)
+    c.eq(f"[{vp}] {view}: klepnutí na struny", page.evaluate(
+        "import('/js/core/state.js').then(m => m.state.rec.map(n => n.lane))"), [0, 1, 2, 3, 4])
+    c.eq(f"[{vp}] {view}: počet not na pásku", page.inner_text("#rec-hint"), "5 notes on tape")
+
+
+def scenario_stage(pg, c, vp):
+    # Bez grafické karty 3D pohled vynutí jen kvalita High; malé okno drží softwarové kreslení použitelné
+    pg.ctx.add_init_script("localStorage['riff.settings'] = '{\"graphics\":2}'")
+    pg.page.set_viewport_size({"width": 480, "height": 320} if vp == "desktop" else {"width": 300, "height": 520})
+    check_taps(pg.page, c, vp, "3D pódium")
+    c.true(f"[{vp}] 3D pódium kreslí přes WebGL",
+           pg.page.evaluate("!!document.getElementById('c').getContext('webgl2')"))
+
+
+def scenario_flat(pg, c, vp):
+    pg.ctx.add_init_script("""const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+            return type.startsWith('webgl') ? null : get.call(this, type, ...rest);
+        };""")
+    check_taps(pg.page, c, vp, "plochý pohled")
+
+
 SCENARIOS = {
     "navigace": scenario_navigation_and_game,
     "vlastni-skladba": scenario_own_song,
@@ -452,6 +496,8 @@ SCENARIOS = {
     "skore": scenario_scoring,
     "nastaveni": scenario_settings,
     "produkce": scenario_production,
+    "podium": scenario_stage,
+    "bez-webgl": scenario_flat,
 }
 
 

@@ -1,81 +1,43 @@
+// Vykreslení překryvného menu nad pódiem
 import { $ } from '../utils/dom.js';
-
 import { icon } from './icons.js';
 
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+// items: [popisek] = odstavec, [popisek, funkce, {description}] = tlačítko
 export function show(title, items, back, options = {}) {
   const m = $('menu');
   m.hidden = false;
   m.dataset.screen = options.screen || 'default';
-  m.replaceChildren();
+  m.replaceChildren(node('h1', '', title));
 
-  const heading = document.createElement('h1');
-  heading.textContent = title;
-  const logo = document.createElement('div');
-  logo.className = 'riff-logo';
-  logo.innerHTML = `
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <path fill="currentColor"
-        d="M48 5H70L55 39H78L35 95L45 54H22Z"/>
-    </svg>
-    <strong>RIFF</strong>`;
-
-  m.append(logo, heading);
-
-  const shell = document.createElement('div');
-  shell.className = 'screen-shell';
-
-  const content = document.createElement('div');
-  content.className = 'screen-content';
-
+  const content = node('div', 'screen-content');
   for (const [label, fn, meta = {}] of items) {
-    if (!fn) {
-      const p = document.createElement('p');
-      p.textContent = label;
-      content.append(p);
-      continue;
-    }
-
-    const b = document.createElement('button');
+    if (!fn) { content.append(node('p', '', label)); continue }
+    const b = node('button', 'riff-action');
     b.type = 'button';
-    b.className = 'riff-action';
     b.onclick = fn;
-
-    const symbol = icon(meta.icon || 'arrow');
-    const text = document.createElement('span');
-    text.className = 'action-label';
-    text.textContent = label;
-
-    b.append(symbol, text);
-
+    const text = node('span', 'action-label', label);
     if (meta.description) {
-      const desc = document.createElement('small');
-      desc.textContent = meta.description;
-      text.append(desc);
+      text.append(node('small', '', meta.description));
       b.setAttribute('aria-label', label);
     }
-
+    b.append(text);
     content.append(b);
   }
-
-  shell.append(content);
-  m.append(shell);
+  m.append(content);
 
   if (back) {
-    const b = document.createElement('button');
+    const b = node('button', 'riff-back');
     b.type = 'button';
-    b.className = 'riff-back';
-    b.append(icon('back'), document.createTextNode('Back'));
+    b.append(icon('back'), 'Back');
     b.onclick = back;
-    const footer = document.createElement('div');
-    footer.className = 'riff-footer';
-
-    const brand = document.createElement('span');
-    brand.className = 'footer-brand';
-    brand.textContent = 'RIFF / GAME';
-
-    footer.append(b, brand);
-    m.append(footer);
+    m.append(b);
   }
-
   m.scrollTop = 0;
 }

@@ -11,10 +11,10 @@ import { splitCenterSide } from '../audio/processing.js';
 export function playOptions({ title, buf, list, back, extra = [], offsetSec = 0, credits = null, scoreKey = null }) {
   const meta = { title, key: scoreKey };
   show(title, [
-    ['With vocals', () => play(list, buf, undefined, credits, meta), { icon: 'play', description: 'Full mix' }],
-    ['Instrumental only', () => play(list, buf, 'inst', credits, meta), { icon: 'music', description: 'Vocals turned down' }],
-    ['Guitar only', () => play(list, buf, 'guitar', credits, meta), { icon: 'guitar', description: 'No backing track' }],
-    ...(buf.numberOfChannels > 1 ? [['Separate guitar (auto)', () => splitGuitar(buf, list, offsetSec, credits, meta), { icon: 'audio-waveform' }]] : []),
+    ['With vocals', () => play(list, buf, undefined, credits, meta), { description: 'Full mix' }],
+    ['Instrumental only', () => play(list, buf, 'inst', credits, meta), { description: 'Vocals turned down' }],
+    ['Guitar only', () => play(list, buf, 'guitar', credits, meta), { description: 'No backing track' }],
+    ...(buf.numberOfChannels > 1 ? [['Separate guitar (auto)', () => splitGuitar(buf, list, offsetSec, credits, meta)]] : []),
     ...extra,
   ], back, { screen: 'play-options' });
   appendMusicCredits(

@@ -28,7 +28,7 @@ export function finish() {
   };
 
   show('Score ' + state.score, [
-    ['Play again', () => play(...state.last), { icon: 'play' }]
+    ['Play again', () => play(...state.last)]
   ], () => go(hasSongSelection() ? 'resumeSongs' : 'modes'), { screen: 'results' });
 
   const content = document.querySelector('#menu .screen-content');
@@ -58,9 +58,8 @@ export function finish() {
   if (fullCombo) badges.append(element('span', 'result-badge', 'Full combo'));
 
   summary.append(
-    element('span', 'result-caption', 'TOTAL SCORE'),
     element('strong', 'result-score',
-      String(state.score).padStart(6, '0'))
+      state.score.toLocaleString('en-US'))
   );
   if (badges.childElementCount) summary.append(badges);
 
@@ -72,7 +71,7 @@ export function finish() {
     ['Perfect', String(state.perfects)],
     ['Good', String(hits - state.perfects)],
     ['Notes missed', `${Math.max(0, total - hits)} / ${total}`],
-    ['Your best', record ? String(record.score) : '–']
+    ['Your best', record ? record.score.toLocaleString('en-US') : '–']
   ]) {
     const stat = element('div', 'result-stat');
     stat.append(
@@ -83,7 +82,7 @@ export function finish() {
   }
 
   summary.append(stats);
-  panel.append(rank, summary);
+  panel.append(summary, rank);
   content.prepend(panel);
   appendMusicCredits(content, state.credits);
 }

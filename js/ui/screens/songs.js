@@ -2,6 +2,7 @@ import { resolveAudio, matchLicensedAudio } from '../../songs/audioResolver.js';
 import { loadCoverCatalog, getGenreCover } from '../../songs/genreCovers.js';
 import { getApprovedCover } from '../../songs/approvedCovers.js';
 import { icon } from '../icons.js';
+import { poster } from '../posters.js';
 import { isApprovedTrack, onlineAvailable } from '../../songs/approvedTracks.js';
 import { searchOnline } from '../../songs/search.js';
 
@@ -22,12 +23,12 @@ export function songLabel(m) {
   return `${artist} – ${title}${bpm}`;
 }
 
-// Zdroje skladeb: [id, název, ikona]. Online se nabízí, jen když je co přehrát.
+// Zdroje skladeb: [id, název]. Online se nabízí, jen když je co přehrát.
 const SOURCES = [
-  ['game', 'Game songs', 'guitar'],
-  ['popular', 'Popular', 'flame'],
-  ['library', 'Library', 'library'],
-  ...(onlineAvailable() ? [['online', 'Online', 'globe']] : [])
+  ['game', 'Game songs'],
+  ['popular', 'Popular'],
+  ['library', 'Library'],
+  ...(onlineAvailable() ? [['online', 'Online']] : [])
 ];
 
 const clock = seconds =>
@@ -93,9 +94,8 @@ export async function songsScreen(l = 0, source = activeSource) {
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', 'Song source');
 
-  for (const [id, name, symbol] of SOURCES) {
+  for (const [id, name] of SOURCES) {
     const b = button(name, 'source-tab', () => go('songs', l, id));
-    b.prepend(icon(symbol));
     b.setAttribute('aria-pressed', String(id === source));
     tabs.append(b);
   }
@@ -164,9 +164,11 @@ export async function songsScreen(l = 0, source = activeSource) {
   const searchField = element('div', 'song-search-field');
   searchField.append(icon('search'), search);
 
-  library.append(searchField, sources, count, list);
+  const tools = element('div', 'setlist-tools');
+  tools.append(searchField, sources);
+  library.append(tabs, tools, count, list);
   layout.append(detail, library);
-  content.append(difficulties, tabs, layout);
+  content.append(difficulties, layout);
 
   let tracks = [];
   let selected = null;
@@ -177,11 +179,10 @@ export async function songsScreen(l = 0, source = activeSource) {
     memory.scroll = list.scrollTop;
   }, { passive: true });
 
-  // Vrací adresu použitého obalu, nebo null
   async function attachCover(container, track) {
     await loadCoverCatalog();
 
-    if (!container.isConnected) return null;
+    if (!container.isConnected) return;
 
     const original = getApprovedCover(track);
     const art = original ? null : getGenreCover(track, genre.value);
@@ -192,7 +193,7 @@ export async function songsScreen(l = 0, source = activeSource) {
         ' | Cleveland Museum of Art | CC0';
     }
 
-    if (!coverUrl) return null;
+    if (!coverUrl) return;
 
     const img = document.createElement('img');
     img.className = 'song-cover-image';
@@ -211,7 +212,6 @@ export async function songsScreen(l = 0, source = activeSource) {
 
     container.append(img);
     img.src = coverUrl;
-    return coverUrl;
   }
 
   function select(track) {
@@ -219,92 +219,14 @@ export async function songsScreen(l = 0, source = activeSource) {
     if (track) memory.id = track.id;
     detail.replaceChildren();
 
-    const artwork = element('div', 'song-artwork');
-    const seed = track?.label ?? 'RIFF';
-    let hash = 2166136261;
-
-    for (const char of seed) {
-      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-    }
-
-    const hue = hash % 360;
-    const secondary = (hue + 55) % 360;
-
-    artwork.style.background = `
-      radial-gradient(
-        ellipse at 25% 15%,
-        hsla(${hue}, 65%, 55%, .55),
-        transparent 70%
-      ),
-      linear-gradient(
-        135deg,
-        hsl(${hue}, 38%, 25%),
-        hsl(${secondary}, 35%, 14%)
-      )`;
-
-    artwork.style.color = `hsl(${hue}, 85%, 82%)`;
-
-    const bars = Array.from({ length: 31 }, (_, i) => {
-      const amplitude =
-        8 + Math.abs(Math.sin(i * 1.7 + hash % 97)
-        * Math.cos(i * .24)) * 65;
-
-      return `<rect x="${27 + i * 6}"
-        y="${60 - amplitude / 2}"
-        width="3" height="${amplitude}"
-        rx="1.5" fill="currentColor" opacity=".85"/>`;
-    }).join('');
-
-    artwork.innerHTML = `
-      <svg viewBox="0 0 240 120" aria-hidden="true">
-        <g fill="currentColor" opacity=".06">
-          <path d="M0 0H75L0 95Z"/>
-          <path d="M150 0H240V100Z"/>
-          <path d="M0 120L110 0L175 120Z"/>
-        </g>
-
-        <g fill="none" stroke="currentColor">
-          <circle cx="120" cy="60" r="49" opacity=".15"/>
-          <circle cx="120" cy="60" r="38" opacity=".25"/>
-          <circle cx="120" cy="60" r="29" opacity=".15"/>
-        </g>
-
-        ${bars}
-
-        <text x="12" y="110" fill="currentColor"
-          font-size="5" letter-spacing="2"
-          opacity=".7">RIFF / GAME</text>
-      </svg>`;
-    const menu = document.getElementById('menu');
-    let ambient = menu.querySelector('.song-ambient');
-
-    if (!ambient) {
-      ambient = document.createElement('div');
-      ambient.className = 'song-ambient';
-      ambient.setAttribute('aria-hidden', 'true');
-      menu.prepend(ambient);
-    }
-
-    ambient.replaceChildren();
-
-    const layer = document.createElement('div');
-    layer.className = 'song-ambient-layer';
-    layer.style.backgroundColor = `hsl(${hue}, 40%, 25%)`;
-    ambient.append(layer);
-
-    detail.append(artwork);
-
-    attachCover(artwork, track).then(coverUrl => {
-      if (!coverUrl || !layer.isConnected) return;
-      const background = document.createElement('img');
-      background.alt = '';
-      background.referrerPolicy = 'no-referrer';
-      background.addEventListener('load', () => {
-        background.classList.add('visible');
-      }, { once: true });
-      layer.append(background);
-      background.src = coverUrl;
+    const artwork = poster({
+      title: track?.title ?? 'No songs',
+      footer: track?.poster ?? track?.artist ?? 'RIFF',
+      seed: track?.id && source === 'game' ? `${l}${track.id}` : track?.label,
+      motif: track?.motif
     });
+    detail.append(artwork);
+    if (track && source === 'online') attachCover(artwork, track);
 
     if (!track) {
       detail.append(
@@ -339,10 +261,6 @@ export async function songsScreen(l = 0, source = activeSource) {
       stats,
       element('p', 'song-estimate', track.description),
       button(track.actionLabel, track.actionLabel === 'Play' ? 'song-play playable' : 'song-play', track.action)
-    );
-
-    detail.querySelector('.song-play').prepend(
-      icon('play')
     );
 
     if (track.license && track.provider) {
@@ -445,18 +363,13 @@ export async function songsScreen(l = 0, source = activeSource) {
       b.dataset.id = track.id;
       b.setAttribute('aria-label', track.label);
 
-      const thumb = element('span', 'song-thumbnail');
-      thumb.setAttribute('aria-hidden', 'true');
-      thumb.append(icon('music'));
-
       const text = element('span', 'song-entry-text');
       text.append(
         element('strong', '', track.title),
         element('small', '', track.artist)
       );
 
-      attachCover(thumb, track);
-      b.append(thumb, text);
+      b.append(text);
 
       const best = getBest(track.scoreKey);
       if (best) {
@@ -533,10 +446,7 @@ export async function songsScreen(l = 0, source = activeSource) {
         ghost.setAttribute('aria-hidden', 'true');
         ghost.tabIndex = -1;
 
-        ghost.append(
-          element('span', 'song-thumbnail ghost-cover'),
-          element('span', 'song-entry-text ghost-lines')
-        );
+        ghost.append(element('span', 'song-entry-text ghost-lines'));
 
         list.append(ghost);
       }
@@ -646,8 +556,9 @@ export async function songsScreen(l = 0, source = activeSource) {
         id: `game-${index}`,
         label: `${title} (${style})`,
         title,
-        artist: `RIFF Originals / ${style}`,
-        genres: [style],
+        artist: style[0].toUpperCase() + style.slice(1),
+        poster: `RIFF ORIGINALS / ${tempo} BPM`,
+        motif: index,
         scoreKey,
         bpm: `${tempo} BPM`,
         durationSec,

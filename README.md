@@ -3,7 +3,7 @@
 Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** nebo dotykem na strunu.
 Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby. Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
 
-Projekt je statická webová aplikace bez buildu a bez závislostí. Používá nativní ES moduly.
+Projekt je statická webová aplikace bez buildu. Používá nativní ES moduly. Jediná knihovna je Three.js, přibalená ve `vendor/`.
 
 ## Dokumentace
 
@@ -36,9 +36,9 @@ Hra se sama pozastaví, když se skryje záložka prohlížeče.
 ```
 index.html              markup, odkazy na CSS a vstupní bod js/main.js
 css/
-  main.css              proměnné barev, reset, základ těla stránky
-  components.css        nadpis, tlačítka, překryvné menu (#menu)
-  game.css              horní HUD, stage, plátno
+  main.css              písma, proměnné barev, reset, základ těla stránky
+  components.css        menu nad pódiem: pásky, setlist, plakáty, nastavení, výsledky
+  game.css              plátno a herní panely (#hud)
 js/
   main.js               vstupní bod: klávesnice, dotyk, tlačítko Stop, spuštění
   config.js             konstanty: klávesy, úrovně, texty, stupnice, předvolby zvuku, časování
@@ -61,8 +61,16 @@ js/
   game/scores.js        známky, násobič a osobní rekordy
   game/input.js         stisk struny: nahrávání nebo vyhodnocení zásahu
   ui/hud.js             skóre, combo, krátká zpětná vazba
+  ui/overlay.js         násobič, průběh, hodnocení zásahu, odpočet, panel nahrávání
   ui/menu.js            vykreslení překryvného menu (show)
-  ui/render.js          herní smyčka a kreslení plátna
+  ui/posters.js         plakáty skladeb (SVG, vzhled určuje název)
+  ui/render.js          herní smyčka: propásnuté noty, konec skladby, volba pohledu
+  ui/stage/stage.js     3D pohled: kamera, světla, záře, přizpůsobení kvality
+  ui/stage/neck.js      hmatník, struny, tlačítka, noty
+  ui/stage/venue.js     pódium, aparáty, bicí, světla, publikum
+  ui/stage/sparks.js    jiskry a plameny při zásahu
+  ui/stage/textures.js  textury kreslené za běhu
+  ui/flat.js            náhradní plochý pohled bez hardwarového WebGL 2
   ui/navigation.js      centrální navigace: route(name, fn) a go(name, ...args)
   ui/screens/routes.js  registrace všech obrazovek pod jmény (jediné místo)
   ui/screens/mainMenu.js     domů, způsob hry, úrovně, herní skladby
@@ -75,6 +83,8 @@ js/
   ui/playOptions.js          společné volby přehrávání (vlastní soubor i bundlovaná skladba)
   songs/schema.js            pravidla katalogu: metadata, noty, offset, index (čisté funkce)
   songs/catalog.js           načítání katalogu v prohlížeči (metadata při výpisu, audio při výběru)
+vendor/three/                Three.js (MIT), viz sekce Grafika
+assets/                      písma (OFL, Apache 2.0), textury (CC0) a ikony, licence jsou u souborů
 songs/                       katalog skladeb (index.json, library/<id>/) – viz songs/README.md
 tools/
   add-song.mjs               přidání skladby z audio souboru (metadata, noty, manifest)
@@ -112,8 +122,19 @@ Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu
 ### Tok zvuku a hry
 - Stisk struny (`main.js` → `game/input.js` → `press`) buď nahrává (`state.rec`), nebo vyhodnotí zásah proti `state.notes`.
 - Skladba: `play()` v `game/session.js` nastaví `state.t0 = ac.currentTime + START_DELAY` a každé notě `t = t0 + at`. Zdroje se plánují na stejné časové ose AudioContextu.
-- Smyčka `ui/render.js` každý snímek kreslí noty podle `n.t - songNow()` a volá `finish()` po `state.end`. `songNow()` je čas AudioContextu posunutý o nastavenou latenci; stejný čas používá i vyhodnocení zásahu.
+- Smyčka `ui/render.js` každý snímek předá pohledu noty a herní čas `songNow()` a volá `finish()` po `state.end`. `songNow()` je čas AudioContextu posunutý o nastavenou latenci; stejný čas používá i vyhodnocení zásahu.
 - Pauza uspí AudioContext. Tím se zastaví zvuk i noty najednou a po pokračování zůstanou synchronní.
+
+### Grafika
+- Pohledy `stage/stage.js` a `flat.js` mají stejné rozhraní: `render(snímek)`, `hit`, `miss`, `ignite`, `laneAt(x)`. Herní logika je jen v `render.js`.
+- Plochý pohled se použije, když prohlížeč nemá WebGL 2 nebo ho kreslí procesor. Kvalita **High** v nastavení 3D vynutí.
+- Kvalita **Auto** při pomalém kreslení postupně sníží rozlišení a vypne záři.
+- `vendor/three/three.min.js` obsahuje jen použité části Three.js, jejich seznam je ve `vendor/three/entry.js`. Po změně seznamu se soubor vytvoří znovu (jen při údržbě, aplikace build nepotřebuje), první řádek s verzí a licencí je potřeba zachovat:
+
+```bash
+npm install --no-save three@0.188.0
+npx esbuild@0.25 vendor/three/entry.js --bundle --minify --format=esm --legal-comments=none --outfile=vendor/three/three.min.js "--banner:js=/* Three.js 0.188.0, MIT License, https://threejs.org - see LICENSE */"
+```
 
 ### Online skladby
 Záložka **Online** se zobrazí, jen když je co přehrát: v `songs/approvedTracks.js` jsou schválené skladby, nebo aplikace běží na localhostu. Seznam schválených skladeb je zatím prázdný, takže v produkci záložka chybí. Skladba se přidává až po ověření licence.
@@ -149,7 +170,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/check_imports.mjs` | existence importovaných souborů a exportů, cykly v grafu importů | `node tests/check_imports.mjs` |
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
-| `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
+| `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, klepání na struny ve 3D i plochém pohledu, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
 | `tests/songs_schema.mjs` | pravidla katalogu: id, cesty, metadata, rozsahy not, duplicity, `offsetSec` v obou směrech (21 testů) | `node tests/songs_schema.mjs` |
 | `tests/songs_concurrency.mjs` | souběžné spuštění `add-song` nad jedním katalogem (vyžaduje ffmpeg, jinak se přeskočí) | `node tests/songs_concurrency.mjs` |
 | `tests/bpm_test.mjs` | odhad tempa | `node tests/bpm_test.mjs` |

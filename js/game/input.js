@@ -14,6 +14,7 @@ export function press(lane) {
     const t = state.ac.currentTime, midi = RECORD_MIDI[lane];
     if (!state.rec.length) state.recT = t;
     state.rec.push({ lane, midi, at: t - state.recT, len: .35 });
+    state.effects.push({ kind: 'good', lane, t: performance.now() });
     riff(midi, .35);
     return;
   }
@@ -21,7 +22,7 @@ export function press(lane) {
   const now = songNow();
   const n = state.notes.find(n => !n.done && n.lane === lane && Math.abs(n.t - now) < HIT_WINDOW);
   if (!n) {
-    if (now >= state.t0 - HIT_WINDOW) miss(); // během odpočtu se jen rozehrává
+    if (now >= state.t0 - HIT_WINDOW) { state.effects.push({ kind: 'miss', lane }); miss() } // během odpočtu se jen rozehrává
     return;
   }
   n.done = true; state.hits++; state.combo++; state.best = Math.max(state.best, state.combo);

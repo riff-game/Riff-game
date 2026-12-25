@@ -11,11 +11,13 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
   e.isDirectory() ? walk(p) : p.endsWith('.js') && files.push(p);
 });
 walk(path.join(root, 'js'));
+walk(path.join(root, 'vendor'));
 
 const exportsOf = {}, importsOf = {};
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   exportsOf[f] = new Set([...src.matchAll(/export\s+(?:async\s+)?(?:function|const|let|class)\s+([\w$]+)/g)].map(m => m[1]));
+  for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) for (const s of m[1].split(',')) exportsOf[f].add(s.trim().split(/\s+as\s+/).pop());
   importsOf[f] = [...src.matchAll(/import\s+\{([^}]+)\}\s+from\s+'(\.[^']+)'/g)]
     .map(m => ({ names: m[1].split(',').map(s => s.trim()).filter(Boolean), from: m[2] }));
 }

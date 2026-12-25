@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- 3D concert stage with a rosewood fretboard, amps, drums, lights, crowd, sparks and pyrotechnics, drawn with a bundled Three.js.
+- Recording screen with a REC lamp, timer, note counter and notes that travel along the fretboard.
+- Printed gig poster for every song.
+- Graphics setting (Low, Auto, High) and a flat view for devices without hardware WebGL 2.
 - Drums, bass and a count-in for the 50 generated game songs.
 - Pause menu with a resume countdown; the game also pauses when its tab is hidden.
 - Settings for volume, note speed and timing offset.
@@ -21,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Automated schema, import, synchronization and browser tests.
 
 ### Changed
+- Redesigned menus, Song Select, settings and results: gaffer tape labels, a paper setlist and an amplifier-style display.
 - Redesigned home screen with a preview of the controls.
 - Escape pauses a running song instead of ending it.
 - Results show Perfect, Good and missed notes separately.

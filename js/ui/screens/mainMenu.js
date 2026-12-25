@@ -4,12 +4,18 @@ import { LANE_COLORS, LANE_LABELS } from '../../config.js';
 
 export function homeScreen() {
   show('Riff Game', [
-    ['Play with the A S D F G keys or tap a string.'],
-    ['Play', () => go('modes'), { icon: 'play' }],
-    ['Settings', () => go('settings'), { icon: 'settings' }]
+    ['Play', () => go('modes')],
+    ['Settings', () => go('settings')],
+    ['Play with the A S D F G keys or tap a string.']
   ], null, { screen: 'home' });
 
-  // Ukázka ovládání: pět strun s padajícími notami
+  const logo = document.createElement('div');
+  logo.className = 'riff-logo';
+  logo.setAttribute('aria-hidden', 'true');
+  logo.innerHTML = `RI<svg viewBox="14 0 72 100"><path d="M48 5H70L55 39H78L35 95L45 54H22Z"/></svg>FF`;
+  document.getElementById('menu').prepend(logo);
+
+  // Ovládání: tlačítka strun v barvách ze hry
   const strip = document.createElement('div');
   strip.className = 'key-strip';
   strip.setAttribute('aria-hidden', 'true');
@@ -17,26 +23,22 @@ export function homeScreen() {
   LANE_COLORS.forEach((color, i) => {
     const key = document.createElement('span');
     key.style.setProperty('--lane', color);
-    key.style.setProperty('--delay', `${[0, 1.2, .5, 1.7, .9][i]}s`);
     key.textContent = LANE_LABELS[i];
     strip.append(key);
   });
 
-  document.querySelector('#menu .screen-content').prepend(strip);
+  document.querySelector('#menu .screen-content').append(strip);
 }
 
 export function modesScreen() {
   show('How to play', [
     ['Song Select', () => go('resumeSongs'), {
-      icon: 'play',
       description: 'Browse and play songs'
     }],
     ['Create your own', () => go('own'), {
-      icon: 'record',
       description: 'Record your riffs'
     }],
     ['Your own song', () => go('upload'), {
-      icon: 'import',
       description: 'Import audio'
     }]
   ], () => go('home'), { screen: 'modes' });
