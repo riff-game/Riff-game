@@ -334,6 +334,16 @@ def scenario_settings(pg, c, vp):
     page = pg.page
     page.goto(BASE)
     page.get_by_role("button", name="Settings", exact=True).click()
+    size = page.viewport_size
+    for width, height in [(1878, 920), (1366, 620), (1024, 768), (768, 954), (390, 664), (360, 640), (844, 340), (667, 331)]:
+        page.set_viewport_size({"width": width, "height": height})
+        c.eq(f"[{vp}] nastavení {width}×{height} bez posouvání", page.evaluate(
+            "(m => [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth].map(v => Math.max(0, v)))(document.querySelector('#menu'))"), [0, 0])
+        c.eq(f"[{vp}] nastavení {width}×{height}: nic nepřečnívá", page.evaluate("""() => {
+            const edge = document.querySelector('.setting-keys').getBoundingClientRect().right + 1;
+            return [...document.querySelectorAll('.setting-keys *')].filter(n => n.getBoundingClientRect().right > edge).length;
+        }"""), 0)
+    page.set_viewport_size(size)
     page.get_by_role("slider", name="Timing offset").fill("50")
     page.get_by_role("slider", name="Note speed").fill("150")
     page.reload()

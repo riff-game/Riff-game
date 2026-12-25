@@ -51,6 +51,7 @@ export function settingsScreen(back = () => go('home')) {
   keys.className = 'setting setting-keys';
   for (const [player, name] of ['Keys', 'Player 2 keys'].entries()) {
     const title = document.createElement('strong');
+    title.className = 'key-owner';
     title.textContent = name;
     keys.append(title, keyStrip(player, true));
   }

@@ -177,25 +177,61 @@ a { color: var(--amber); }
 @keyframes ghost { to { opacity: .3; } }
 
 /* Panel nastavení */
-#menu[data-screen="settings"] .screen-content { width: min(100%, 640px); gap: 0; align-items: stretch; padding: 14px 26px; border: 14px solid var(--tolex); outline: 3px solid var(--paper-shade); outline-offset: -9px; background: var(--brass); color: var(--ink); box-shadow: 0 20px 44px #000c; }
+#menu[data-screen="settings"] { gap: 14px; padding-block: 22px 18px; }
+#menu[data-screen="settings"] > h1 { font-size: clamp(1.7rem, 3.6vw, 2.8rem); }
+#menu[data-screen="settings"] .riff-back { margin-top: 0; margin-bottom: auto; }
+#menu[data-screen="settings"] .screen-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 1120px); gap: 0 clamp(24px, 4vw, 56px); padding: 10px 26px; border: 14px solid var(--tolex); outline: 3px solid var(--paper-shade); outline-offset: -9px; background: var(--brass); color: var(--ink); box-shadow: 0 20px 44px #000c; }
 .setting { display: block; padding: 12px 0; }
-.setting + .setting { border-top: 2px solid #17100c55; }
+.setting:nth-child(n + 3) { border-top: 2px solid #17100c55; }
 .setting-head { display: flex; justify-content: space-between; font: 400 1.25rem/1.2 var(--display); }
 .setting input { appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: linear-gradient(#0c0908, #2c241c) center / 100% 9px no-repeat; cursor: pointer; }
 .setting input::-webkit-slider-thumb { appearance: none; width: 24px; height: 38px; border: 3px solid #000; background: linear-gradient(90deg, #f8edd0 42%, #c2341a 42% 58%, #d9c79c 58%); box-shadow: 0 4px 6px #0007; }
 .setting input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 38px; border: 3px solid #000; border-radius: 0; background: linear-gradient(90deg, #f8edd0 42%, #c2341a 42% 58%, #d9c79c 58%); box-shadow: 0 4px 6px #0007; }
 .setting input:focus-visible { outline-color: var(--ink); }
 .setting small { font-size: 1.08rem; }
-.setting-keys { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px 14px; padding-bottom: 16px; }
+.setting-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; }
 .setting-keys strong { font: 400 1.25rem/1.2 var(--display); }
-.setting-keys .key-hint { grid-column: 1 / -1; min-height: 1.3em; margin: 0; font-size: 1.08rem; text-shadow: none; }
-.key-reset { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 18px; border: 3px solid #000; background: var(--tolex); color: var(--paper); font-weight: 700; font-size: 1.1rem; }
+.setting-keys .key-strip { gap: 10px; }
+.setting-keys .key-strip > * { width: 44px; height: 44px; }
+.setting-keys .key-hint { min-height: 2.5em; margin: 0; line-height: 1.25; font-size: 1.08rem; text-shadow: none; }
+.key-reset { justify-self: end; min-height: 44px; padding: 0 18px; border: 3px solid #000; background: var(--tolex); color: var(--paper); font-weight: 700; font-size: 1.1rem; }
 .key-reset:hover { color: #fff; }
 
-@media (max-width: 620px) {
-  .setting-keys { grid-template-columns: 1fr; gap: 12px; }
-  .setting-keys .key-strip { justify-content: space-between; gap: 4px; }
-  .setting-keys .key-strip > * { width: 42px; height: 42px; }
+@media (max-width: 960px) {
+  .setting-keys { column-gap: 8px; }
+  .setting-keys strong.key-owner { font-size: .92rem; }
+  .setting-keys .key-strip { gap: 5px; }
+  .setting-keys .key-strip > * { width: 32px; height: 32px; border-width: 2px; outline-width: 2px; font-size: 1rem; }
+}
+@media (max-height: 700px) { .setting { padding: 8px 0; } }
+/* Telefon a nízké okno: bez vysvětlivek, aby se vešlo všechno najednou */
+@media (max-width: 760px), (max-height: 560px) {
+  #menu[data-screen="settings"] { gap: 8px; padding-block: max(10px, env(safe-area-inset-top)) 10px; }
+  #menu[data-screen="settings"] > h1 { font-size: 1.6rem; }
+  #menu[data-screen="settings"] .screen-content { padding: 4px 14px; border-width: 10px; outline-offset: -7px; }
+  .setting { padding: 6px 0 2px; }
+  .setting small { display: none; }
+  .setting-head, .setting-keys strong { font-size: 1.05rem; }
+  .setting input { height: 38px; }
+  .setting input::-webkit-slider-thumb { height: 32px; }
+  .setting input::-moz-range-thumb { height: 32px; }
+  .setting-keys { gap: 6px 8px; padding-block: 8px; }
+  .setting-keys .key-hint { font-size: 1rem; }
+}
+@media (max-width: 760px) and (min-height: 561px) {
+  #menu[data-screen="settings"] .screen-content { grid-template-columns: minmax(0, 1fr); }
+  .setting:nth-child(n + 2) { border-top: 2px solid #17100c55; }
+}
+@media (max-height: 560px) {
+  #menu[data-screen="settings"] .riff-back { position: absolute; top: 8px; right: max(14px, env(safe-area-inset-right)); margin: 0; min-height: 34px; padding-block: 2px; }
+  #menu[data-screen="settings"] .screen-content { position: relative; }
+  .setting { padding: 4px 0 0; }
+  .setting input { height: 34px; }
+  .setting-keys { padding-block: 6px 4px; min-height: 100px; }
+  /* Vedle kláves pod posledním posuvníkem je volné místo */
+  .key-reset, .setting-keys .key-hint { position: absolute; bottom: 6px; min-height: 36px; font-size: 1rem; }
+  .key-reset { left: 14px; padding: 0 12px; }
+  .setting-keys .key-hint { left: 124px; width: calc(50% - 150px); display: grid; align-items: center; line-height: 1.1; }
 }
 
 /* Klávesy, které jde změnit */
