@@ -44,6 +44,7 @@ Hra se sama pozastaví, když se skryje záložka prohlížeče. Online duel poz
 
 ```
 index.html              markup, odkazy na CSS a vstupní bod js/main.js
+manifest.webmanifest    název a ikonky pro instalaci hry jako aplikace (assets/icons/app-*.png podle favicon.svg)
 css/
   main.css              písma, proměnné barev, reset, základ těla stránky
   components.css        menu nad pódiem: pásky, setlist, plakáty, nastavení, výsledky

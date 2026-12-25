@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Online duels: create a room, send the link, and play the same song at the same time with live scores.
 - Duels on one device with two fretboards, A S D F G against H J K L ; or touch.
+- The game can be installed as an app with its own name and icon.
 - Tab icon drawn as a guitar pick with the bolt from the game logo.
 - Menu music with its own volume setting. It stays silent during songs, recording and in the guitar rack.
 - Cloudflare configuration for the site and the room server. Tests, tools and docs are no longer published with the game.
