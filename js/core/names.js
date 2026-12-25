@@ -1,6 +1,6 @@
 // Jména hráčů uložená v prohlížeči. Hráč 1 je i ten, kdo hraje online.
 import { readStored, writeStored } from '../utils/storage.js';
-import { cleanName } from '../utils/playerName.js';
+import { cleanName } from '../utils/text.js';
 
 const KEY = 'riff.names';
 const stored = readStored(KEY, {});

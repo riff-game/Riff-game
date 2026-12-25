@@ -1,14 +1,19 @@
-// Server online duelů. Každá místnost je jeden Durable Object, spojení drží přes WebSocket hibernaci.
+// Server online duelů a společných skladeb (library.js). Každá místnost je jeden Durable Object, spojení drží přes WebSocket hibernaci.
 import { DurableObject } from 'cloudflare:workers';
+import { songsApi } from './library.js';
 import { parseMessage, CLOSE, CODE_PATTERN, HEARTBEAT, PLAYER_PATTERN } from '../js/game/protocol.js';
 
 const MAX_PLAYERS = 2;
 const START_LEAD_MS = 5000;             // od „oba připraveni“ do první doby
 const EMPTY_ROOM_MS = 15 * 60 * 1000;   // prázdná místnost počká na návrat hráčů
 
+export { Library } from './library.js';
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), code = /^\/api\/room\/([^/]+)$/.exec(url.pathname)?.[1];
+    if (url.pathname === '/upload') return Response.redirect(`${url.origin}/?upload`, 302);
+    if (/^\/api\/songs(\/|$)/.test(url.pathname)) return songsApi(request, env, url);
     if (!code || !CODE_PATTERN.test(code)) return new Response('Not found', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });

@@ -1,6 +1,7 @@
 // Multiplayer: rozcestník, duel u jedné klávesnice a online místnost
+import { last, remember } from '../../core/last.js';
 import { setName, typedName } from '../../core/names.js';
-import { NAME_LENGTH } from '../../utils/playerName.js';
+import { NAME_LENGTH } from '../../utils/text.js';
 import { gameSong } from '../../game/gameSongs.js';
 import { createRoom, inviteLink, joinRoom, leaveRoom, room, roomEvents, sendName, setReady, setSong } from '../../game/online.js';
 import { CODE_LENGTH, CODE_PATTERN } from '../../game/protocol.js';
@@ -70,7 +71,7 @@ function playerCard(name, detail, lamp, keys = '') {
 
 const versus = (first, second) => element('div', 'duel-versus', first, element('b', '', 'VS'), second);
 
-let local = { level: 0, index: 0 };
+let local = last.duel;
 
 export function localDuelScreen() {
   show('Same device', [], () => go('duel'), { screen: 'duel-setup' });
@@ -82,7 +83,7 @@ export function localDuelScreen() {
     element('div', 'duel-side',
       versus(playerCard(nameInput(0, 'Player 1'), keyStrip(0)), playerCard(nameInput(1, 'Player 2'), keyStrip(1))), keyHint(),
       element('p', '', 'Same song, same notes. Higher score wins.'), start),
-    songPicker(local, (level, index) => { local = { level, index }; localDuelScreen(); focusPick() }));
+    songPicker(local, (level, index) => { local = { level, index }; remember({ duel: local }); localDuelScreen(); focusPick() }));
 }
 
 // Překreslení nesmí připravit klávesnici o místo, kde byla

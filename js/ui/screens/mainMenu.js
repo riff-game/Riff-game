@@ -31,7 +31,7 @@ export function modesScreen() {
       description: 'Record your riffs'
     }],
     ['Your own song', () => go('upload'), {
-      description: 'Import audio'
+      description: 'Add your music to the game'
     }],
     ['Guitar rack', () => go('rack'), {
       description: 'Amp, cabinet and pedals'

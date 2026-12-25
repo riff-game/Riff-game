@@ -1,7 +1,7 @@
 // Spojení s místností online duelu (server je ve worker/index.js)
 import { state } from '../core/state.js';
 import { typedName } from '../core/names.js';
-import { cleanName } from '../utils/playerName.js';
+import { cleanName } from '../utils/text.js';
 import { CLOSE, CODE_LENGTH, CODE_LETTERS, HEARTBEAT, RESULT_KEYS } from './protocol.js';
 
 const HEARTBEAT_MS = 30000;

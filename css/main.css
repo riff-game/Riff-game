@@ -18,6 +18,7 @@
   --brass: linear-gradient(#e3b862, #b98a3a 55%, #94692a);
   --display: "Dela Gothic One", Impact, sans-serif;
   --ui: "Barlow Condensed", "Arial Narrow", sans-serif;
+  /* bez písmen jako ě, viz plainLetters v utils/dom.js */
   --marker: "Permanent Marker", "Comic Sans MS", cursive;
   /* Natržené okraje pásky */
   --torn: polygon(0 6%, 5px 18%, 1px 30%, 6px 44%, 2px 58%, 5px 74%, 0 88%, 3px 100%, calc(100% - 4px) 100%, 100% 86%, calc(100% - 5px) 72%, calc(100% - 1px) 57%, calc(100% - 6px) 42%, calc(100% - 2px) 27%, calc(100% - 5px) 13%, calc(100% - 1px) 0, 4px 0);

@@ -1,5 +1,6 @@
 // Výsledek duelu: oba hráči vedle sebe
 import { playerName, typedName } from '../../core/names.js';
+import { plainLetters } from '../../utils/dom.js';
 import { state } from '../../core/state.js';
 import { reportFinish, room, roomEvents } from '../../game/online.js';
 import { gradeOf, saveBest } from '../../game/scores.js';
@@ -38,7 +39,7 @@ function column(name, player, winner) {
     node.className = className; node.textContent = text; box.append(node);
     return node;
   };
-  add('h2', '', name);
+  plainLetters(add('h2', '', name));
   add('strong', 'duel-score', number(player.score));
   if (player.finished !== false) add('span', 'duel-grade', gradeOf(rate(player)));
   for (const [label, value] of [['Hit rate', `${rate(player).toFixed(1)}%`], ['Best combo', `${player.best}×`], ['Perfect', player.perfects]]) {

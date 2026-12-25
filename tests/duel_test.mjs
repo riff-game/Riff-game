@@ -2,7 +2,7 @@
 // Spuštění: node tests/duel_test.mjs
 import assert from 'node:assert/strict';
 import { CODE_LETTERS, CODE_PATTERN, PLAYER_PATTERN, parseMessage } from '../js/game/protocol.js';
-import { cleanName } from '../js/utils/playerName.js';
+import { cleanName } from '../js/utils/text.js';
 import { gameSong, songTitles } from '../js/game/gameSongs.js';
 import { resetPlayer } from '../js/game/player.js';
 

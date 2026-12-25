@@ -1,5 +1,6 @@
 ﻿import { appendMusicCredits } from '../musicCredits.js';
 // Výsledková obrazovka po dohrání skladby
+import { plainLetters } from '../../utils/dom.js';
 import { state } from '../../core/state.js';
 import { go, hasSongSelection } from '../navigation.js';
 import { halt, play } from '../../game/session.js';
@@ -57,7 +58,7 @@ export function finish() {
 
   const summary = element('div', 'result-summary');
 
-  if (state.meta?.title) summary.append(element('strong', 'result-song', state.meta.title));
+  if (state.meta?.title) summary.append(plainLetters(element('strong', 'result-song', state.meta.title)));
 
   const badges = element('div', 'result-badges');
   if (newBest) badges.append(element('span', 'result-badge', 'New best score'));

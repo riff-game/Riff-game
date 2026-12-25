@@ -55,9 +55,11 @@ js/
   core/state.js         sdílený stav aplikace (objekt `state`)
   core/settings.js      nastavení hráče uložené v prohlížeči
   core/keys.js          klávesy obou hráčů uložené v prohlížeči
+  core/names.js         jména hráčů
+  core/last.js          naposledy zvolená obtížnost, záložka a skladby
   core/rack.js          nastavení kytarového racku uložené v prohlížeči
   utils/dom.js          zkratka $(id)
-  utils/playerName.js   úprava jména hráče (společná se serverem)
+  utils/text.js         úprava jména hráče (společná se serverem)
   utils/storage.js      bezpečné čtení a zápis localStorage
   utils/db.js           IndexedDB pro uložené nahrávky (songStore)
   utils/midi.js         zápis MIDI souboru
@@ -102,7 +104,8 @@ js/
   ui/screens/routes.js  registrace všech obrazovek pod jmény (jediné místo)
   ui/screens/mainMenu.js     domů, způsob hry, úrovně, herní skladby
   ui/screens/ownSong.js      vlastní skladba: nahrávání, editor, poslech
-  ui/screens/customSong.js   vlastní soubor, ruční stemy, automatické rozdělení
+  ui/screens/addSong.js      přidání skladby do Library a její odebrání, správa na /upload
+  ui/screens/customSong.js   nahrávka ke známé skladbě, skladba z Library, ruční stemy
   ui/screens/results.js      výsledková obrazovka (finish)
   ui/screens/songs.js        výběr skladby: herní, známé, knihovna, online
   ui/screens/duel.js         multiplayer: rozcestník, jedno zařízení, online místnost
@@ -113,7 +116,11 @@ js/
   ui/playOptions.js          společné volby přehrávání (vlastní soubor i bundlovaná skladba)
   songs/schema.js            pravidla katalogu: metadata, noty, offset, index (čisté funkce)
   songs/catalog.js           načítání katalogu v prohlížeči (metadata při výpisu, audio při výběru)
+  songs/myLibrary.js         skladby uložené v prohlížeči hráče
+  songs/sharedLibrary.js     skladby pro všechny (volání serveru)
+  songs/songInfo.js          kontrola údajů o skladbě (společná se serverem)
 worker/index.js              server online místností (Cloudflare Durable Object)
+worker/library.js            server skladeb pro všechny
 vendor/three/                Three.js (MIT), viz sekce Grafika
 assets/                      písma (OFL, Apache 2.0), textury (CC0), nahrávky zvuků (CC0) a ikony, licence jsou u souborů
 songs/                       katalog skladeb (index.json, library/<id>/) – viz songs/README.md
@@ -149,7 +156,8 @@ Obrazovky se nevolají přímo. Každá se registruje v `ui/screens/routes.js` p
 | `own`, `editor`, `part` | vlastní skladba (`ownSong.js`) |
 | `rack` | kytarový rack (`rack.js`) |
 | `duel`, `localDuel`, `room` | multiplayer (`duel.js`) |
-| `upload`, `hit` | nahrání souboru a uložené nahrávky (`customSong.js`) |
+| `upload`, `removeSong` | přidání skladby do Library a její odebrání (`addSong.js`) |
+| `hit`, `librarySong` | nahrávka ke známé skladbě a skladba z Library (`customSong.js`) |
 
 Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu v grafu importů nejsou cykly.
 
@@ -165,6 +173,18 @@ Moduly obrazovek importují jen `navigation.js`, nikoli jedna druhou. Díky tomu
 - Online: každá místnost je jeden Durable Object. Drží vybranou skladbu, připravenost a přeposílá skóre. Prázdná se po 15 minutách smaže.
 - Společný začátek určí server. Klient si z několika zpráv `ping` spočítá posun svých hodin a podle něj nastaví `t0`.
 - Skóre počítá prohlížeč hráče a server mu věří. Pro hru s kamarádem to stačí, veřejný žebříček by na tom stát nemohl.
+
+### Nahrané skladby
+- **Your own song** nebo **Add song** v Library uloží soubor do prohlížeče hráče (`songs/myLibrary.js`, IndexedDB `riff-library`). Nikam se neposílá.
+- Na adrese `/upload` jde skladbu dát i všem hráčům. Ukládá ji `worker/library.js` do Durable Objectu `Library` (nejvýš 20 MB na skladbu a 300 skladeb), jen se správným heslem.
+- Heslo je tajná proměnná `UPLOAD_PASSWORD` (aspoň 8 znaků). Nastaví se v Cloudflare: **Workers & Pages → riff-game → Settings → Variables and Secrets → Add**, typ **Secret**. Bez ní je sdílení vypnuté. Do repozitáře heslo nepatří.
+- Po deseti špatných heslech z jedné adresy se zkoušení na 15 minut zablokuje.
+- Pro všechny nahrávej jen hudbu, kterou smíš zveřejnit. Noty se odhadují až v prohlížeči hráče, na server jde jen zvuk a údaje.
+
+| požadavek | co dělá |
+|---|---|
+| `GET /api/songs`, `GET /api/songs/ID` | seznam a zvuk, bez hesla |
+| `POST /api/songs/login`, `POST /api/songs`, `DELETE /api/songs/ID` | ověření hesla, přidání a smazání, hlavička `Authorization: Bearer heslo` |
 
 ### Hudba do menu
 Skladba je zapsaná v `tools/lobby-music.js`. Po změně otevřete `tools/lobby-music.html` přes lokální server, uložte WAV a převeďte ho:
@@ -226,6 +246,8 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/keys_test.mjs` | volbu kláves: prohození obsazené, nepovolené klávesy, výchozí stav | `node tests/keys_test.mjs` |
 | `tests/stage_sounds_test.mjs` | nahrávky a jejich licence, rozpoznání kopáku, nálada publika | `node tests/stage_sounds_test.mjs` |
 | `tests/duel_test.mjs` | zprávy online duelu, kódy místností, stejné skladby na obou stranách | `node tests/duel_test.mjs` |
+| `tests/library_test.mjs` | kontrola údajů o skladbě a odhad názvu ze souboru | `node tests/library_test.mjs` |
+| `tests/e2e/song_server.mjs` | server společných skladeb: heslo, přidání, stažení, smazání, limity | `npx wrangler dev --var UPLOAD_PASSWORD:zkusebni-heslo`, ve druhém okně `node tests/e2e/song_server.mjs` |
 | `tests/e2e/room_server.mjs` | server místností přes skutečná spojení: vstup, plná místnost, start, skóre, návrat po výpadku, neveřejné soubory | `npx wrangler dev`, ve druhém okně `node tests/e2e/room_server.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |
 | `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, klepání na struny ve 3D i plochém pohledu, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |

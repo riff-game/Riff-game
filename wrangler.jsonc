@@ -1,5 +1,6 @@
 {
-  // Nasazení na Cloudflare: statická hra + server online místností
+  // Nasazení na Cloudflare: statická hra + server online místností a společných skladeb.
+  // Heslo správce skladeb je tajná proměnná UPLOAD_PASSWORD (viz README)
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "riff-game",
   "main": "worker/index.js",
@@ -9,8 +10,8 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LIBRARY", "class_name": "Library" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Library"] }],
   "observability": { "enabled": true }
 }

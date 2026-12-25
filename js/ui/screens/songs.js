@@ -15,6 +15,10 @@ import { playSong } from '../../game/session.js';
 import { getBest } from '../../game/scores.js';
 import { listSongs, loadSong } from '../../songs/catalog.js';
 import { playOptions } from '../playOptions.js';
+import { plainLetters } from '../../utils/dom.js';
+import { last, remember } from '../../core/last.js';
+import { listMine } from '../../songs/myLibrary.js';
+import { listShared, owner } from '../../songs/sharedLibrary.js';
 
 export function songLabel(m) {
   const artist = m.artist ?? 'Unknown artist';
@@ -34,25 +38,28 @@ const SOURCES = [
 const clock = seconds =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-let activeSource = 'game';
-let activeLevel = 0;
+let activeSource = SOURCES.some(([id]) => id === last.source) ? last.source : 'game';
+let activeLevel = last.level;
 const selectionMemory = new Map();
 
 export function resumeSongs() {
   return go('songs', activeLevel, activeSource);
 }
 
-export async function songsScreen(l = 0, source = activeSource) {
+// pick: id skladby, která se má vybrat (právě přidaná)
+export async function songsScreen(l = 0, source = activeSource, pick = null) {
   const revision = navigationRevision();
   activeSource = source;
   activeLevel = l;
+  remember({ level: l, source });
 
   const key = source;
   const memory = selectionMemory.get(key) ?? {
-    id: null,
     query: '',
-    scroll: 0
+    scroll: 0,
+    sorting: last.sorting[source]
   };
+  if (pick) { last.picks[source] = pick; memory.query = '' }
 
   selectionMemory.set(key, memory);
 
@@ -150,6 +157,7 @@ export async function songsScreen(l = 0, source = activeSource) {
   // Žánr a poskytovatel filtrují jen online vyhledávání
   if (source === 'online') sources.append(genre, provider);
   sources.append(sorting);
+  if (source === 'library') sources.append(button('Add song', 'song-add', () => go('upload', { level: l, back: returnToSongs })));
 
   const search = element('input', 'song-search');
   search.type = 'search';
@@ -216,7 +224,7 @@ export async function songsScreen(l = 0, source = activeSource) {
 
   function select(track) {
     selected = track;
-    if (track) memory.id = track.id;
+    if (track) { last.picks[source] = track.id; remember({}) }
     detail.replaceChildren();
 
     const artwork = poster({
@@ -262,6 +270,8 @@ export async function songsScreen(l = 0, source = activeSource) {
       element('p', 'song-estimate', track.description),
       button(track.actionLabel, track.actionLabel === 'Play' ? 'song-play playable' : 'song-play', track.action)
     );
+
+    if (track.remove) detail.querySelector('.song-estimate').append(' ', button('Remove', 'song-remove', track.remove));
 
     if (track.license && track.provider) {
       const attribution = element('div', 'song-attribution');
@@ -365,7 +375,7 @@ export async function songsScreen(l = 0, source = activeSource) {
 
       const text = element('span', 'song-entry-text');
       text.append(
-        element('strong', '', track.title),
+        plainLetters(element('strong', '', track.title)),
         element('small', '', track.artist)
       );
 
@@ -384,12 +394,12 @@ export async function songsScreen(l = 0, source = activeSource) {
     if (!matches.length) {
       list.append(element('p', 'song-empty',
         query ? 'No matching tracks.'
-          : source === 'library' ? 'No songs in the library for this difficulty yet.'
+          : source === 'library' ? 'No songs here yet. Press Add song and choose your own music.'
           : 'No songs available.'
       ));
     }
 
-    select(matches.find(track => track.id === (selected?.id ?? memory.id))
+    select(matches.find(track => track.id === (selected?.id ?? last.picks[source]))
       ?? matches[0] ?? null);
   }
 
@@ -410,7 +420,8 @@ export async function songsScreen(l = 0, source = activeSource) {
   });
 
   sorting.addEventListener('change', () => {
-    memory.sorting = sorting.value;
+    memory.sorting = last.sorting[source] = sorting.value;
+    remember({});
     render();
   });
 
@@ -568,12 +579,11 @@ export async function songsScreen(l = 0, source = activeSource) {
   } else {
     count.textContent = 'Loading library...';
 
-    let res;
-    try {
-      res = await listSongs(l);
-    } catch (e) {
-      res = { songs: [], skipped: 0 };
-    }
+    const [res, mine, shared] = await Promise.all([
+      listSongs(l).catch(() => ({ songs: [], skipped: 0 })),
+      listMine().catch(() => []), // soukromý režim může úložiště zakázat
+      listShared()
+    ]);
 
     if (revision !== navigationRevision()) return;
 
@@ -583,7 +593,29 @@ export async function songsScreen(l = 0, source = activeSource) {
       ));
     }
 
-    tracks = res.songs.map(song => {
+    if (shared.failed) {
+      content.append(element('p', 'song-estimate', 'Songs shared with everyone could not be loaded.'));
+    }
+
+    const added = [...mine, ...shared.songs.map(song => ({ ...song, shared: true }))].filter(song => song.level === l);
+
+    tracks = added.map(song => {
+      const kind = song.shared ? 'shared' : 'mine';
+      return {
+        id: `${kind}-${song.id}`,
+        scoreKey: `${kind}:${song.id}`,
+        durationSec: song.durationSec,
+        label: song.artist ? `${song.artist} – ${song.title}` : song.title,
+        title: song.title,
+        artist: song.artist || (song.shared ? 'Unknown artist' : 'Your song'),
+        bpm: '–',
+        duration: clock(song.durationSec),
+        description: song.shared ? 'Shared with every player.' : 'Saved on this device.',
+        actionLabel: 'Play',
+        action: () => go('librarySong', song),
+        remove: !song.shared || owner.mode ? () => go('removeSong', song) : null
+      };
+    }).concat(res.songs.map(song => {
       return {
         id: song.id,
         scoreKey: `song:${song.id}`,
@@ -599,7 +631,7 @@ export async function songsScreen(l = 0, source = activeSource) {
         actionLabel: 'Play',
         action: () => go('bundled', song.id, l)
       };
-    });
+    }));
   }
 
   render();

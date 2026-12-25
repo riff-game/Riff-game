@@ -1,6 +1,6 @@
 // Zprávy online duelu. Společné pro hru a server (worker/index.js); server přeposílá jen to, co projde.
 import { LEVELS, LEVEL_SONGS } from '../config.js';
-import { cleanName } from '../utils/playerName.js';
+import { cleanName } from '../utils/text.js';
 
 export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // bez snadno zaměnitelných I, O, 0, 1
 export const CODE_LENGTH = 5;

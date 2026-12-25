@@ -90,8 +90,8 @@
 /* Vedle nadpisu zbývá na telefonu místo jen na vypínač */
 @media (max-width: 760px) {
   #menu[data-screen="songs"] ~ #music-panel { top: max(10px, env(safe-area-inset-top)); bottom: auto; }
-  #menu:is([data-screen="duel-setup"], [data-screen="songs"]) ~ #music-panel { padding: 2px 4px; }
-  #menu:is([data-screen="duel-setup"], [data-screen="songs"]) ~ #music-panel #music-volume { display: none; }
+  #menu:is([data-screen="duel-setup"], [data-screen="songs"], [data-screen="add-song"]) ~ #music-panel { padding: 2px 4px; }
+  #menu:is([data-screen="duel-setup"], [data-screen="songs"], [data-screen="add-song"]) ~ #music-panel #music-volume { display: none; }
 }
 
 /* Pauza */
@@ -332,6 +332,39 @@ a { color: var(--amber); }
 .try-string:active { transform: translateY(3px); }
 .try-string:focus-visible { outline-color: var(--amber); }
 
+/* Přidání skladby do Library: lístek na papíře */
+#menu[data-screen="add-song"] { gap: 16px; }
+#menu[data-screen="add-song"] > h1 { font-size: clamp(1.7rem, 3.6vw, 2.8rem); }
+#menu[data-screen="add-song"] .screen-content { width: min(100%, 640px); }
+.plain-letters { font-family: var(--ui) !important; font-weight: 700 !important; }
+.song-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; width: 100%; padding: 22px clamp(16px, 4vw, 34px) 26px; background: var(--paper); color: var(--ink); box-shadow: 0 16px 34px #000b; }
+.song-form > * { grid-column: 1 / -1; }
+.song-form > label:not(:only-of-type) { grid-column: auto; }
+.song-form p { color: var(--ink); text-shadow: none; }
+.form-field { display: grid; gap: 2px; }
+.form-field > span { color: #6d5730; font-size: 1.05rem; }
+.form-input { width: 100%; min-height: 46px; padding: 2px 4px; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); color-scheme: light; font: 400 1.5rem/1.1 var(--marker); user-select: text; }
+.form-input[type="password"] { font: 600 1.4rem/1.1 var(--ui); }
+.form-input::placeholder { color: #8b7347; opacity: 1; }
+.form-input:focus { outline: 0; border-color: var(--red); }
+.form-picks { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 6px 10px; }
+.form-picks .difficulty-tab { width: 76px; height: 72px; font-size: 1rem; }
+.form-choices { display: flex; gap: 8px; padding-top: 4px; }
+.form-choice { min-height: 44px; padding: 6px 18px; border: 3px solid var(--ink); background: none; color: var(--ink); font-weight: 700; font-size: 1.12rem; }
+.form-choice[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.form-owner { display: grid; gap: 10px; }
+.form-owner[hidden] { display: none; }
+.form-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.1rem; }
+.form-check input { color-scheme: light; width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--red); }
+.form-error { font-weight: 700; }
+.form-error:empty { display: none; }
+.song-form .form-error { color: #a32410; }
+.song-form .song-play { grid-area: auto / 1 / auto / -1; justify-self: start; min-width: 200px; text-align: center; }
+.song-form .song-play:disabled { opacity: .6; }
+.song-add { flex-shrink: 0; min-height: 42px; padding: 4px 16px; border: 3px solid var(--ink); background: var(--brass); color: var(--ink); font-weight: 700; font-size: 1.12rem; }
+.song-add:hover { filter: brightness(1.14); }
+.song-remove { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--amber); font-size: 1.08rem; text-decoration: underline; }
+
 /* Duel */
 .join-room { display: flex; gap: 10px; margin-top: 10px; }
 .join-code { width: 170px; min-height: 52px; padding: 4px 12px; border: 3px solid #000; border-radius: 0; background: var(--paper); color: var(--ink); font: 400 1.5rem/1 var(--display); letter-spacing: .08em; text-transform: uppercase; user-select: text; }
@@ -410,7 +443,11 @@ a { color: var(--amber); }
   .source-tabs { gap: 3px; padding-left: 4px; }
   .source-tab { padding: 8px 10px 6px; font-size: 1.05rem; }
   .setlist-tools { padding-inline: 14px; }
-  .setlist-tools:has(.music-filter:nth-child(2)) { grid-template-columns: 1fr; }
+  #menu[data-screen="add-song"] > h1 { max-width: calc(100% - 64px); }
+  .song-form > label:not(:only-of-type) { grid-column: 1 / -1; }
+  .form-picks { gap: 4px; padding-inline: 0; justify-content: space-between; flex-wrap: nowrap; }
+  .form-picks .difficulty-tab { width: 56px; height: 58px; padding: 0 4px 8px; font-size: .92rem; }
+  .setlist-tools:has(.music-filter:nth-child(2), .song-add) { grid-template-columns: 1fr; }
   .song-count { padding-inline: 14px; }
   .song-carousel { padding-inline: 4px; }
   .song-entry-text strong { font-size: 1.3rem; }
@@ -441,6 +478,12 @@ a { color: var(--amber); }
 }
 .duel-player .long-name { padding-inline: 1em; font: 700 1.35rem/1.1 var(--ui); }
 @media (max-width: 1080px) { .duel-player .long-name { padding-inline: 0; background-image: none; font-size: 1.15rem; } .player-name { font: 700 1.25rem/1.1 var(--ui); } }
+@media (max-height: 560px) {
+  .song-form { gap: 6px 20px; padding-block: 12px 14px; }
+  .song-form .song-play { min-height: 52px; font-size: 1.6rem; }
+  .form-picks { padding-block: 4px; }
+  .form-picks .difficulty-tab { height: 56px; }
+}
 @media (max-height: 640px) {
   #menu[data-screen="duel-setup"] .screen-content { flex: none; }
   .duel-side { align-self: start; gap: 14px; }

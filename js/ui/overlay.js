@@ -1,6 +1,6 @@
 // Panely nad plátnem: násobič, řada diod, průběh skladby, hodnocení zásahu, odpočet a nahrávání
 import { state } from '../core/state.js';
-import { $ } from '../utils/dom.js';
+import { $, plainLetters } from '../utils/dom.js';
 import { playerName, typedName } from '../core/names.js';
 import { room } from '../game/online.js';
 import { multiplier } from '../game/scores.js';
@@ -75,7 +75,7 @@ export function updateOverlay(now, mode, time, centerOf) {
     : state.resumeAt ? (state.resumeAt - now) / 500
     : state.paused ? 0 : -time;
   set('count', wait > 0 ? Math.ceil(wait) : 0, v => { $('count').textContent = v || '' });
-  set('title', wait > 0 && !state.resumeAt ? state.meta?.title ?? '' : '', v => { $('song-title').textContent = v });
+  set('title', wait > 0 && !state.resumeAt ? state.meta?.title ?? '' : '', v => { $('song-title').textContent = v; plainLetters($('song-title')) });
 
   set('accidental', state.accidental, v => {
     for (const b of document.querySelectorAll('[data-acc]')) b.setAttribute('aria-pressed', String(Number(b.dataset.acc) === v));

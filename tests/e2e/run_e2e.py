@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -64,6 +65,13 @@ AUTOPLAY = """async count => {
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        if self.path != "/api/songs":
+            return super().do_GET()
+        self.send_response(200)  # server společných skladeb, zatím bez skladeb
+        self.end_headers()
+        self.wfile.write(b'{"songs":[]}')
 
     def translate_path(self, path):
         clean = path.split("?", 1)[0]
@@ -120,6 +128,8 @@ class Page:
             self.expected.append(m.text)  # záměrná hlášení o přeskočených položkách katalogu
         elif m.type == "error" and "Failed to load resource" in m.text and "/audio.mp3" in m.location.get("url", ""):
             self.expected.append(m.text)  # záměrné 404 pro skladbu s chybějícím audiem
+        elif m.type == "error" and "401" in m.text and "/api/songs" in m.location.get("url", ""):
+            self.expected.append(m.text)  # záměrně špatné heslo
         elif "GPU stall due to ReadPixels" in m.text:
             pass  # hlášení softwarového kreslení v headless Chromiu
         elif m.type in ("error", "warning"):
@@ -240,6 +250,11 @@ def scenario_own_song(pg, c, vp):
     page.get_by_role("button", name="Stop", exact=True).click()
     page.wait_for_timeout(150)
     c.eq(f"[{vp}] zpět do editoru", menu_title(page), "Your song")
+    page.reload()
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('own'))")
+    c.eq(f"[{vp}] nahrané části přežijí obnovení", page.inner_text("#menu p:has-text('Parts recorded')"), "Parts recorded: 1")
+    page.get_by_role("button", name="Finish", exact=True).click()
+    c.true(f"[{vp}] i zvolený styl", page.get_by_role("button", name="✓ Metal").is_visible())
     page.get_by_role("button", name="Play as a game", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] hra běží jako vlastní skladba", stop_enabled(page) and menu_hidden(page))
@@ -256,17 +271,94 @@ def scenario_upload(pg, c, vp):
     page.get_by_role("button", name="Your own song", exact=True).click()
     with page.expect_file_chooser() as fc:
         page.get_by_role("button", name="Choose file", exact=True).click()
-    fc.value.set_files(files=[{"name": "beat.wav", "mimeType": "audio/wav", "buffer": WAV}])
-    page.wait_for_timeout(2500)
-    c.eq(f"[{vp}] načtení souboru", menu_title(page), "Your own song")
-    c.eq(f"[{vp}] volby po načtení", [t.split("\n")[0] for t in page.locator("#menu button").all_inner_texts()],
-         ["With vocals", "Instrumental only", "Guitar only", "Separate guitar track", "Choose another file", "Back"])
+    fc.value.set_files(files=[{"name": "Kuba - My_beat.wav", "mimeType": "audio/wav", "buffer": WAV}])
+    page.locator(".song-form").wait_for()
+    c.eq(f"[{vp}] název podle souboru", [page.get_by_label("Title").input_value(), page.get_by_label("Artist").input_value()], ["My beat", "Kuba"])
+    c.eq(f"[{vp}] hráč sdílení nevidí", page.get_by_label("Password").count(), 0)
+    page.get_by_label("Title").fill("  ")
+    page.get_by_label("Artist").fill("Kuba <b>")
+    page.get_by_role("button", name="Hard", exact=True).click()
+    page.get_by_role("button", name="Save", exact=True).click()
+    c.eq(f"[{vp}] bez názvu neuloží", page.locator(".form-error").inner_text(), "Write the song title.")
+    page.get_by_label("Title").fill("My beat 2")
+    page.get_by_role("button", name="Save", exact=True).click()
+    entry = page.locator(".song-entry.selected")
+    entry.wait_for()
+    where = lambda: [page.locator(f".{x}[aria-pressed='true']").inner_text() for x in ("difficulty-tab", "source-tab")] + [entry.locator("strong").inner_text()]
+    c.eq(f"[{vp}] skladba je v Library pod Hard", where(), ["Hard", "Library", "My beat 2"])
+    page.reload()
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.get_by_role("button", name="Song Select", exact=True).click()
+    entry.wait_for()
+    c.eq(f"[{vp}] po obnovení je tam pořád a hra si pamatuje místo", where(), ["Hard", "Library", "My beat 2"])
+    page.locator(".song-play").click()
+    page.get_by_role("button", name="With vocals", exact=True).wait_for()
+    c.eq(f"[{vp}] uložená skladba se načte", menu_title(page), "Kuba <b> – My beat 2")
     page.get_by_role("button", name="With vocals", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] přehrávání nahrávky", menu_hidden(page) and stop_enabled(page))
     page.click("#stop")
     page.wait_for_timeout(200)
     c.eq(f"[{vp}] výsledek nahrávky", menu_title(page), "Score 0")
+    page.get_by_role("button", name="Back", exact=True).click()
+    page.locator(".song-remove").click()
+    page.get_by_role("button", name="Remove", exact=True).click()
+    page.locator(".song-carousel").wait_for()
+    page.wait_for_function("document.querySelector('.song-count').textContent === '0 / 0 tracks'")
+    c.eq(f"[{vp}] odebraná skladba zmizí", page.evaluate("import('/js/songs/myLibrary.js').then(m => m.listMine()).then(s => s.length)"), 0)
+
+
+def scenario_shared_songs(pg, c, vp):
+    """Správa skladeb pro všechny (/upload) s napodobeným serverem."""
+    page, songs, seen = pg.page, [], []
+
+    def api(route):
+        r, path = route.request, route.request.url.split("/api/songs")[1]
+        if r.method == "GET":
+            return route.fulfill(json={"songs": songs}) if not path else route.fulfill(body=WAV)
+        seen.append((r.method, path))
+        if r.headers.get("authorization") != "Bearer spr%C3%A1vn%C3%A9-heslo":
+            return route.fulfill(status=401, json={"error": "Wrong password."})
+        if r.method == "DELETE":
+            songs.clear()
+        elif not path:
+            songs.append({**json.loads(urllib.parse.unquote(r.headers["x-song"])), "id": "abc-1"})
+            return route.fulfill(status=201, json={"id": "abc-1"})
+        route.fulfill(status=204)
+
+    page.route("**/api/songs**", api)
+    page.goto(f"{BASE}?upload")
+    with page.expect_file_chooser() as fc:
+        page.get_by_role("button", name="Choose file", exact=True).click()
+    fc.value.set_files(files=[{"name": "Anthem.wav", "mimeType": "audio/wav", "buffer": WAV}])
+    page.get_by_role("button", name="Extreme", exact=True).click()
+    page.get_by_label("Password").fill("spatne")
+    save = page.get_by_role("button", name="Save", exact=True)
+    save.click()
+    c.eq(f"[{vp}] bez potvrzení práv se nic nepošle", seen, [])
+    page.get_by_role("checkbox").check()
+    save.click()
+    page.locator(".form-error", has_text="Wrong password.").wait_for()
+    c.eq(f"[{vp}] se špatným heslem se soubor neposílá", seen, [("POST", "/login")])
+    page.get_by_label("Password").fill("správné-heslo")
+    save.click()
+    page.locator(".song-entry.selected", has_text="Anthem").wait_for()
+    c.eq(f"[{vp}] skladba pro všechny je v seznamu", [songs[0]["title"], songs[0]["level"], seen[-1]], ["Anthem", 4, ("POST", "")])
+    page.goto(BASE)
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('songs', 4, 'library'))")
+    page.locator(".song-entry", has_text="Anthem").wait_for()
+    c.eq(f"[{vp}] hráč ji odebrat nemůže", page.locator(".song-remove").count(), 0)
+    page.locator(".song-play").click()
+    page.get_by_role("button", name="With vocals", exact=True).wait_for()
+    c.eq(f"[{vp}] a může ji hrát", menu_title(page), "Anthem")
+    page.goto(f"{BASE}?upload")
+    page.locator(".riff-action").first.wait_for()
+    page.evaluate("import('/js/ui/navigation.js').then(m => m.go('songs', 4, 'library'))")
+    page.locator(".song-remove").click()
+    page.get_by_label("Password").fill("správné-heslo")
+    page.get_by_role("button", name="Remove", exact=True).click()
+    page.wait_for_function("document.querySelector('.song-count')?.textContent === '0 / 0 tracks'")
+    c.eq(f"[{vp}] správce ji smaže", (songs, seen[-1]), ([], ("DELETE", "/abc-1")))
 
 
 def start_first_song(page, base=None):
@@ -818,8 +910,14 @@ def scenario_music_panel(pg, c, vp):
     page.goto(BASE)
     sizes = [(1878, 920), (1281, 720), (1100, 700), (800, 900)] if vp == "desktop" else [(390, 700), (360, 640), (844, 340), (667, 331)]
     covered = []
-    for name in ("home", "modes", "settings", "resumeSongs", "upload", "duel", "localDuel"):
-        page.evaluate(f"import('/js/ui/navigation.js').then(m => m.go('{name}'))")
+    for name in ("home", "modes", "settings", "resumeSongs", "upload", "addForm", "duel", "localDuel"):
+        if name == "addForm":
+            with page.expect_file_chooser() as fc:
+                page.get_by_role("button", name="Choose file", exact=True).click()
+            fc.value.set_files(files=[{"name": "A.wav", "mimeType": "audio/wav", "buffer": WAV}])
+            page.locator(".song-form").wait_for()
+        else:
+            page.evaluate(f"import('/js/ui/navigation.js').then(m => m.go('{name}'))")
         for width, height in sizes:
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(60)
@@ -997,6 +1095,7 @@ SCENARIOS = {
     "navigace": scenario_navigation_and_game,
     "vlastni-skladba": scenario_own_song,
     "vlastni-soubor": scenario_upload,
+    "spolecne-skladby": scenario_shared_songs,
     "katalog": scenario_bundled_songs,
     "poskozena-skladba": scenario_bundled_broken,
     "navigation-race": scenario_songs_navigation_race,

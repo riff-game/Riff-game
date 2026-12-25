@@ -10,8 +10,18 @@ import { joinClips, stringMidi, noteName } from '../../game/notes.js';
 import { riff } from '../../audio/strings.js';
 import { drums } from '../../audio/drums.js';
 import { show } from '../menu.js';
+import { readStored, writeStored } from '../../utils/storage.js';
+
+// Nahrané části a styl přežijí zavření hry
+const KEY = 'riff.own';
+const stored = readStored(KEY, {});
+const isNote = n => n && [n.lane, n.midi, n.at, n.len].every(Number.isFinite) && LANE_COLORS[n.lane];
+if (Array.isArray(stored.clips)) state.clips = stored.clips.filter(c => Array.isArray(c) && c.length && c.every(isNote));
+if (Object.hasOwn(STYLE_PRESETS, stored.style)) state.my.style = stored.style;
+const save = () => writeStored(KEY, { clips: state.clips, style: state.my.style });
 
 export function ownScreen() {
+  save();
   show('Create your own', [['Record one or more parts, then press Finish to join them.'],
     ['Record', record],
     [`Parts recorded: ${state.clips.length}`],
@@ -44,6 +54,7 @@ function pickStyle(name) {
 
 export function editorScreen() {
   halt();
+  save();
   show('Your song', [['Parts (tap one to edit its notes, move, copy or delete it)'],
     ...state.clips.map((c, i) => [`Part ${i + 1} (${c.length} notes)`, () => go('part', i)]),
     ['Style'], ...Object.keys(STYLE_PRESETS).map(k => [(state.my.style === k ? '✓ ' : '') + k, () => pickStyle(k)]),
@@ -78,6 +89,7 @@ function noteButton(note) {
     note.acc = note.acc === 1 ? -1 : note.acc === -1 ? 0 : 1;
     note.midi = stringMidi(note.lane, note.acc);
     draw();
+    save();
     await ready();
     riff(note.midi, note.len);
   };

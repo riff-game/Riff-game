@@ -1,13 +1,16 @@
-// Vlastní hudba z nahraného souboru: analýza, rozdělení stop a uložení do IndexedDB
+// Hudba ze souboru: nahrávka ke známé skladbě (Popular), skladba z Library a ruční rozdělení stop
 import { state } from '../../core/state.js';
 import { songStore } from '../../utils/db.js';
-import { go } from '../navigation.js';
+import { go, navigationRevision } from '../navigation.js';
+import { LEVEL_GAPS } from '../../config.js';
+import { loadMine } from '../../songs/myLibrary.js';
+import { loadShared } from '../../songs/sharedLibrary.js';
 import { analyse } from '../../audio/analysis.js';
 import { playOptions } from '../playOptions.js';
 import { ready, play } from '../../game/session.js';
 import { show } from '../menu.js';
 
-export function uploadScreen(gap = .3, title = 'Your own song', back = () => go('modes')) {
+function pickScreen(gap, title, back) {
   show(title, [['Choose an audio file (MP3, WAV…). It stays on your device. Rhythm and notes are only estimated.'], ['Choose file', () => {
     const f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*';
     f.onchange = () => load(f.files[0], gap, title, back);
@@ -22,11 +25,11 @@ async function load(file, gap, title, back) {
     const buf = await state.ac.decodeAudioData(await file.arrayBuffer());
     const list = analyse(buf, gap);
     if (!list.length) throw 0;
-    if (title !== 'Your own song') try { await songStore('readwrite', t => t.put(file, title)) } catch (e) {}
+    try { await songStore('readwrite', t => t.put(file, title)) } catch (e) {}
     playOptions({ title, buf, list, back, extra: [
-      ['Separate guitar track', stems], ['Choose another file', () => uploadScreen(gap, title, back)]] });
+      ['Separate guitar track', stems], ['Choose another file', () => pickScreen(gap, title, back)]] });
   } catch (e) {
-    show('Something went wrong', [['This file can’t be read. Try another MP3 or WAV.'], ['Try again', () => uploadScreen(gap, title, back)]], back);
+    show('Something went wrong', [['This file can’t be read. Try another MP3 or WAV.'], ['Try again', () => pickScreen(gap, title, back)]], back);
   }
 }
 
@@ -34,7 +37,25 @@ async function load(file, gap, title, back) {
 export async function hitScreen(gap, title, back) {
   let file;
   try { file = await songStore('readonly', t => t.get(title)) } catch (e) {}
-  file ? load(file, gap, title, back) : uploadScreen(gap, title, back);
+  file ? load(file, gap, title, back) : pickScreen(gap, title, back);
+}
+
+// Skladba z Library: { id, title, artist, level, shared }
+export async function librarySongScreen(song) {
+  const back = () => go('songs', song.level, 'library'), revision = navigationRevision();
+  show('Listening…', [], back);
+  try {
+    const file = await (song.shared ? loadShared(song.id) : loadMine(song.id));
+    if (!file) throw new Error('This song is no longer available.');
+    await ready();
+    const buf = await state.ac.decodeAudioData(await file.arrayBuffer());
+    if (revision !== navigationRevision()) return;
+    const title = song.artist ? `${song.artist} – ${song.title}` : song.title;
+    playOptions({ title, buf, list: analyse(buf, LEVEL_GAPS[song.level]), back, scoreKey: `${song.shared ? 'shared' : 'mine'}:${song.id}` });
+  } catch (e) {
+    if (revision !== navigationRevision()) return;
+    show('Something went wrong', [[e.message], ['Try again', () => go('librarySong', song)]], back);
+  }
 }
 
 // Ruční výběr dvou souborů: skladba bez kytary a samotná kytara
