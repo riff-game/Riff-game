@@ -1,6 +1,6 @@
 # Riff Game
 
-Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** nebo dotykem na strunu.
+Rytmická hra s elektrickou kytarou. Noty padají po pěti strunách, hraje se klávesami **A S D F G** (jdou změnit v nastavení i v multiplayeru) nebo dotykem na strunu.
 Obsahuje pět úrovní, 50 herních skladeb s doprovodem, vlastní audio soubory (analýza not) a režim nahrávání vlastní skladby s křížky a béčky. Zvuk kytary se ladí v racku (zesilovač, reprobox, pedály). Hrát se dá i ve dvou: online přes odkaz, nebo na jednom zařízení. Hra si v prohlížeči pamatuje rekordy a nastavení (hlasitost, rychlost not, posun časování).
 
 Projekt je statická webová aplikace bez buildu. Používá nativní ES moduly. Jediná knihovna je Three.js, přibalená ve `vendor/`.
@@ -54,6 +54,7 @@ js/
   config.js             konstanty: klávesy, úrovně, texty, stupnice, předvolby zvuku, časování
   core/state.js         sdílený stav aplikace (objekt `state`)
   core/settings.js      nastavení hráče uložené v prohlížeči
+  core/keys.js          klávesy obou hráčů uložené v prohlížeči
   core/rack.js          nastavení kytarového racku uložené v prohlížeči
   utils/dom.js          zkratka $(id)
   utils/storage.js      bezpečné čtení a zápis localStorage
@@ -80,8 +81,10 @@ js/
   ui/hud.js             skóre, combo, krátká zpětná vazba
   ui/overlay.js         násobič, průběh, hodnocení zásahu, odpočet, panel nahrávání
   ui/menu.js            vykreslení překryvného menu (show)
+  ui/musicPanel.js      vypínač a hlasitost hudby vpravo nahoře v menu
   ui/songPicker.js      výběr skladby pro duel
-  ui/keyLabels.js       popisky kláves druhého hráče podle rozložení klávesnice
+  ui/keyLabels.js       popisky kláves podle rozložení klávesnice
+  ui/keyStrip.js        proužek kláves hráče a jejich změna
   ui/posters.js         plakáty skladeb (SVG, vzhled určuje název)
   ui/render.js          herní smyčka: propásnuté noty, konec skladby, volba pohledu
   ui/stage/stage.js     3D pohled: kamera, světla, záře, přizpůsobení kvality
@@ -215,6 +218,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/check_imports.mjs` | existence importovaných souborů a exportů, cykly v grafu importů | `node tests/check_imports.mjs` |
 | `tests/sync_test.mjs` | synchronizaci not a plánování zvuku (tempo, `t0`, tolerance Perfect/Good/Miss, bicí na mřížce, nahrávání) s atrapou Web Audio | `node tests/sync_test.mjs` |
 | `tests/accidentals_test.mjs` | křížky a béčka, předvolby racku, zápis MIDI | `node tests/accidentals_test.mjs` |
+| `tests/keys_test.mjs` | volbu kláves: prohození obsazené, nepovolené klávesy, výchozí stav | `node tests/keys_test.mjs` |
 | `tests/duel_test.mjs` | zprávy online duelu, kódy místností, stejné skladby na obou stranách | `node tests/duel_test.mjs` |
 | `tests/e2e/room_server.mjs` | server místností přes skutečná spojení: vstup, plná místnost, start, skóre, návrat po výpadku, neveřejné soubory | `npx wrangler dev`, ve druhém okně `node tests/e2e/room_server.mjs` |
 | `tests/legacy_equivalence.mjs` | shodu konstant, `compose`, `laneOf` a `joinClips` s původním monolitem `tests/fixtures/legacy-index.html` | `node tests/legacy_equivalence.mjs` |

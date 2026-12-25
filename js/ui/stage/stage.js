@@ -4,8 +4,8 @@ import { settings } from '../../core/settings.js';
 import { createNeck, laneX, LENGTH } from './neck.js';
 import { createVenue } from './venue.js';
 import { createSparks } from './sparks.js';
-import { rivalLabels } from '../keyLabels.js';
-import { LANE_COUNT, LANE_LABELS } from '../../config.js';
+import { keyLabels } from '../keyLabels.js';
+import { LANE_COUNT } from '../../config.js';
 
 const UNITS_PER_SECOND = 13;
 const HALF_NECK = 3.1;
@@ -59,12 +59,12 @@ export function createStage(canvas) {
 
   const venue = createVenue(texture), play = new T.Group();
   // Hmatník druhého hráče se vyrobí až s prvním duelem
-  const addSide = labels => {
-    const neck = createNeck(texture, labels), sparks = createSparks(), group = new T.Group();
+  const addSide = () => {
+    const neck = createNeck(texture), sparks = createSparks(), group = new T.Group();
     group.add(neck.group, sparks.group); play.add(group);
     return { neck, sparks, group };
   };
-  const sides = [addSide(LANE_LABELS)];
+  const sides = [addSide()];
   let count = 1;
   const sideX = player => count > 1 ? (player ? DUEL_X : -DUEL_X) : 0;
   // Světlo nad linií zásahu, aby tlačítka a blízké noty nezapadly
@@ -135,7 +135,7 @@ export function createStage(canvas) {
       if (!width) return;
       const live = f.mode !== 'menu', speed = UNITS_PER_SECOND * settings.speed / 100;
       if (live) count = f.players.length;
-      if (count > sides.length) sides.push(addSide(rivalLabels()));
+      if (count > sides.length) sides.push(addSide());
       aim(!live ? 'menu' : count > 1 ? 'duel' : 'play', f.dt);
 
       const seconds = f.now / 1000, sway = f.still ? 0 : 1;
@@ -156,6 +156,7 @@ export function createStage(canvas) {
           group.position.x = sideX(i);
           const { notes, press } = f.players[i];
           neck.scroll(direction * f.time * speed, f.beat * speed);
+          neck.setLetters(keyLabels(i));
           neck.beginGems();
           for (const n of notes) {
             const z = direction * (f.time - n.at) * speed;

@@ -1,10 +1,9 @@
 // Multiplayer: rozcestník, duel u jedné klávesnice a online místnost
-import { LANE_COLORS, LANE_LABELS } from '../../config.js';
 import { gameSong } from '../../game/gameSongs.js';
 import { createRoom, inviteLink, joinRoom, leaveRoom, room, roomEvents, setReady, setSong } from '../../game/online.js';
 import { CODE_LENGTH, CODE_PATTERN } from '../../game/protocol.js';
 import { playSong } from '../../game/session.js';
-import { rivalLabels } from '../keyLabels.js';
+import { keyHint, keyStrip } from '../keyStrip.js';
 import { show } from '../menu.js';
 import { go } from '../navigation.js';
 import { songPicker } from '../songPicker.js';
@@ -43,19 +42,9 @@ export function duelScreen() {
   content().append(form);
 }
 
-const keyStrip = labels => {
-  const strip = element('div', 'key-strip');
-  LANE_COLORS.forEach((color, i) => {
-    const key = element('span', '', labels[i]);
-    key.style.setProperty('--lane', color);
-    strip.append(key);
-  });
-  return strip;
-};
-
 // Lístek hráče; lamp: undefined = bez kontrolky, jinak true/false
-function playerCard(name, detail, lamp) {
-  const card = element('div', 'duel-player', element('strong', '', name), detail);
+function playerCard(name, detail, lamp, keys = '') {
+  const card = element('div', 'duel-player', element('strong', '', name), keys, detail);
   if (lamp !== undefined) card.append(element('i', lamp ? 'ready-lamp on' : 'ready-lamp'));
   return card;
 }
@@ -72,7 +61,7 @@ export function localDuelScreen() {
   });
   content().append(
     element('div', 'duel-side',
-      versus(playerCard('Player 1', keyStrip(LANE_LABELS)), playerCard('Player 2', keyStrip(rivalLabels()))),
+      versus(playerCard('Player 1', keyStrip(0, true)), playerCard('Player 2', keyStrip(1, true))), keyHint(),
       element('p', '', 'Same song, same notes. Higher score wins.'), start),
     songPicker(local, (level, index) => { local = { level, index }; localDuelScreen(); focusPick() }));
 }
@@ -134,6 +123,7 @@ function drawRoom() {
   setAddress(room.code);
   // Překreslení zachová ovládání z klávesnice
   const focused = document.activeElement?.closest?.('#menu') && document.activeElement.className;
+  const lane = document.activeElement?.closest?.('.key-strip') && document.activeElement.dataset.lane;
   show('Online duel', [], leave, { screen: 'duel-setup' });
 
   const { rival } = room, open = room.status === 'open';
@@ -146,9 +136,9 @@ function drawRoom() {
 
   const side = element('div', 'duel-side',
     versus(
-      playerCard('You', element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready),
+      playerCard('You', element('small', '', room.ready ? 'Ready' : room.host ? 'Picks the song' : 'In the room'), room.ready, keyStrip(0, true)),
       playerCard('Rival', element('small', '', !rival ? 'Not here yet' : rival.ready ? 'Ready' : 'In the room'), Boolean(rival?.ready))),
-    line);
+    keyHint(), line);
   if (open && !rival) {
     side.append(element('div', 'invite',
       element('b', 'invite-code', room.code), element('span', 'invite-link', inviteLink()),
@@ -163,6 +153,7 @@ function drawRoom() {
   if (open && !room.host) picker.prepend(element('p', 'picker-note', 'Your rival picks the song.'));
   content().append(side, picker);
 
-  if (focused?.includes('ready-button')) document.querySelector('.ready-button')?.focus();
+  if (lane) document.querySelector(`.key-strip [data-lane="${lane}"]`)?.focus();
+  else if (focused?.includes('ready-button')) document.querySelector('.ready-button')?.focus();
   else if (focused?.includes('song-entry') || focused?.includes('difficulty-tab')) focusPick();
 }

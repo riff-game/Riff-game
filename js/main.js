@@ -1,7 +1,7 @@
 // Vstupní bod: registrace obrazovek, propojení ovládání (klávesnice, dotyk, Pause, Stop) a herní smyčka
 import { $ } from './utils/dom.js';
 import { state } from './core/state.js';
-import { KEYS, RIVAL_KEYS } from './config.js';
+import { findKey } from './core/keys.js';
 import { go } from './ui/navigation.js';
 import './ui/screens/routes.js'; // registruje všechny obrazovky (musí být před go)
 import { press } from './game/input.js';
@@ -10,7 +10,9 @@ import { finish } from './ui/screens/results.js';
 import { continueSong } from './ui/screens/pause.js';
 import { unlockMusic, lobbyMusic } from './audio/lobby.js';
 import { CODE_PATTERN } from './game/protocol.js';
+import { setupMusicPanel } from './ui/musicPanel.js';
 import { readKeyLabels } from './ui/keyLabels.js';
+import { refreshKeys } from './ui/keyStrip.js';
 import { startView, touch } from './ui/render.js';
 
 $('stop').onclick = () => {
@@ -40,10 +42,13 @@ function escape(e) {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && !e.repeat) { escape(e); return }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const i = KEYS.indexOf(e.code);
-  if (i >= 0 && !e.repeat) press(i);
-  const j = RIVAL_KEYS.indexOf(e.code);
-  if (j >= 0 && !e.repeat && state.playing && state.duel && !state.duel.online) press(j, state.duel.rival);
+  const key = findKey(e.code);
+  if (!key) return;
+  // Lomítko a apostrof by ve Firefoxu otevřely hledání
+  if ((state.playing || state.rec || state.jam) && !e.target.closest?.('input, select')) e.preventDefault();
+  if (e.repeat) return;
+  if (!key.player) press(key.lane);
+  else if (state.playing && state.duel && !state.duel.online) press(key.lane, state.duel.rival);
 });
 
 // Při nahrávání a brnkání drží ↑ křížek a ↓ béčko
@@ -79,6 +84,7 @@ for (const button of document.querySelectorAll('[data-acc]')) {
 }
 
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockMusic, { capture: true });
+addEventListener('load', unlockMusic);
 
 // Skrytá záložka nekreslí noty, ale zvuk by běžel dál
 document.addEventListener('visibilitychange', () => {
@@ -88,7 +94,8 @@ document.addEventListener('visibilitychange', () => {
 
 $('c').addEventListener('pointerdown', e => press(...touch(e.clientX)));
 
-readKeyLabels();
+readKeyLabels().then(refreshKeys);
+setupMusicPanel();
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
 if (CODE_PATTERN.test(invite)) go('room', invite); else go('home');
 startView();

@@ -1,5 +1,6 @@
 // Kytarový rack: zesilovač, reprobox a pedály s otočnými knoflíky. Na struny jde při ladění brnkat.
-import { RACK_LIMITS, RACK_PRESETS, LANE_COLORS, LANE_LABELS } from '../../config.js';
+import { keyLabels } from '../keyLabels.js';
+import { RACK_LIMITS, RACK_PRESETS, LANE_COLORS } from '../../config.js';
 import { state } from '../../core/state.js';
 import { rack, rackInfo, setRack, loadPreset } from '../../core/rack.js';
 import { updateAmp, delayMs } from '../../audio/amp.js';
@@ -126,12 +127,12 @@ export async function rackScreen(back = 'modes') {
   }
 
   // Struny na vyzkoušení
-  const strings = element('div', 'rack-strings');
+  const strings = element('div', 'rack-strings'), labels = keyLabels(0);
   strings.append(element('span', '', 'Try it'), ...LANE_COLORS.map((color, i) => {
-    const b = element('button', 'try-string', LANE_LABELS[i]);
+    const b = element('button', 'try-string', labels[i]);
     b.type = 'button';
     b.style.setProperty('--lane', color);
-    b.setAttribute('aria-label', `Play string ${LANE_LABELS[i]}, note ${noteName(i, 0)}`);
+    b.setAttribute('aria-label', `Play string ${labels[i]}, note ${noteName(i, 0)}`);
     b.addEventListener('pointerdown', e => { e.preventDefault(); press(i) });
     b.addEventListener('click', e => { if (!e.detail) press(i) }); // klávesnice
     return b;

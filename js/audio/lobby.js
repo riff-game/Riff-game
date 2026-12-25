@@ -19,7 +19,8 @@ async function load() {
 
 const level = () => settings.volume / 100 * settings.music / 100 * LEVEL;
 
-// Prohlížeč pustí zvuk až po prvním klepnutí nebo stisku klávesy
+// Volá se hned po načtení a pak při každém klepnutí a stisku klávesy: bez povoleného automatického
+// přehrávání pustí prohlížeč zvuk až po nich, hudba už je ale připravená
 export function unlockMusic() {
   if (!state.ac) setupContext();
   if (state.ac.state === 'suspended' && !state.playing) state.ac.resume();

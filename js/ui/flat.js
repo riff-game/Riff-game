@@ -1,7 +1,7 @@
 // Náhradní plochý pohled pro prohlížeče bez WebGL
-import { LANE_COUNT, LANE_LABELS, LANE_COLORS, NOTE_SPEED } from '../config.js';
+import { LANE_COUNT, LANE_COLORS, NOTE_SPEED } from '../config.js';
 import { settings } from '../core/settings.js';
-import { rivalLabels } from './keyLabels.js';
+import { keyLabels } from './keyLabels.js';
 import { accidentalSign } from '../game/notes.js';
 
 const MAX_WIDTH = 560, GAP = 16;
@@ -39,7 +39,7 @@ export function createFlat(canvas) {
       if (f.mode === 'menu') return;
       f.players.forEach(({ notes, press }, player) => {
         g.setTransform(ratio, 0, 0, ratio, left(player) * ratio, 0);
-        const labels = player ? rivalLabels() : LANE_LABELS, lit = hits[player];
+        const labels = keyLabels(player), lit = hits[player];
         g.fillStyle = '#3a1d10'; g.fillRect(0, 0, w, H);
 
         const direction = f.mode === 'record' ? -1 : 1, spacing = f.beat * speed;

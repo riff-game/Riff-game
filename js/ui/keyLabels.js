@@ -1,12 +1,20 @@
-// Popisky kláves hráče 2. Pátá klávesa má na každé klávesnici jiný znak (česká ů), Chrome ho umí zjistit.
-import { RIVAL_KEYS, RIVAL_LABELS } from '../config.js';
+// Popisky kláves podle skutečné klávesnice: rozložení prozradí Chrome, jinde platí znak napsaný při volbě klávesy
+import { playerKeys, typed } from '../core/keys.js';
 
-let labels = [...RIVAL_LABELS];
-export const rivalLabels = () => labels;
+const SIGNS = {
+  Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'",
+  Comma: ',', Period: '.', Slash: '/', Backquote: '`', IntlBackslash: '\\', ArrowLeft: '←', ArrowRight: '→',
+  NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadMultiply: 'N*', NumpadDivide: 'N/', NumpadDecimal: 'N.'
+};
+let layout = null;
+
+export function keyLabel(code) {
+  if (code.startsWith('Numpad')) return SIGNS[code] ?? `N${code.slice(6)}`;
+  return layout?.get(code)?.toUpperCase() ?? typed[code] ?? SIGNS[code] ?? code.replace(/^(Key|Digit)/, '');
+}
+
+export const keyLabels = player => playerKeys(player).map(keyLabel);
 
 export async function readKeyLabels() {
-  try {
-    const layout = await navigator.keyboard.getLayoutMap();
-    labels = RIVAL_KEYS.map((key, i) => layout.get(key)?.toUpperCase() ?? labels[i]);
-  } catch { /* jiný prohlížeč: zůstává americké rozložení */ }
+  try { layout = await navigator.keyboard.getLayoutMap() } catch { /* jiný prohlížeč rozložení nezná */ }
 }

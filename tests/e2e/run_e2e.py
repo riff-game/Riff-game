@@ -455,13 +455,16 @@ def check_taps(page, c, vp, view):
     for name in ("Play", "Create your own", "Record"):
         page.get_by_role("button", name=name, exact=True).click()
     # Kamera dojede k hmatníku a pruhy se ustálí
-    page.wait_for_function("""async () => {
-        const { laneAt } = await import('/js/ui/render.js');
-        const now = Array.from({ length: innerWidth }, (_, x) => laneAt(x)).join('');
-        const same = now === window.lanesBefore && now.includes('1');
-        window.lanesBefore = now;
-        return same;
-    }""", polling=1000, timeout=30000)
+    before = None
+    for _ in range(30):
+        lanes = page.evaluate("""async () => {
+            const { laneAt } = await import('/js/ui/render.js');
+            return Array.from({ length: innerWidth }, (_, x) => laneAt(x)).join('');
+        }""")
+        if lanes == before and "1" in lanes:
+            break
+        before = lanes
+        page.wait_for_timeout(1000)
     points = page.evaluate("""async () => {
         const { laneAt } = await import('/js/ui/render.js');
         const lanes = Array.from({ length: innerWidth }, (_, x) => laneAt(x));
@@ -570,28 +573,61 @@ RIVAL_KEYS = ["KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon"]
 VERSUS = "['score-1', 'score-2'].map(id => Number(document.getElementById(id).textContent))"
 
 
+MUSIC_PLAYS = "import('/js/audio/lobby.js').then(m => m.lobbyTime() !== null)"
+
+
+def wait_music(page, wanted):
+    """wait_for_function na slib nečeká (bere ho jako splněný), proto vlastní smyčka."""
+    for _ in range(80):
+        if page.evaluate(MUSIC_PLAYS) == wanted:
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(f"hudba: čekalo se na {wanted}")
+
+
 def scenario_music(pg, c, vp):
-    """Hudba v menu: hraje po prvním klepnutí, mlčí ve hře a v racku, jde vypnout."""
+    """Hudba v menu: začne sama nebo po prvním klepnutí, mlčí ve hře a v racku, jde vypnout i ztlumit panelem."""
     page = pg.page
+    held = []
+    page.route("**/lobby.mp3", lambda route: held.append(route))  # hudba ještě nehraje
     page.goto(BASE)
-    playing = "import('/js/audio/lobby.js').then(m => m.lobbyTime() !== null)"
-    c.eq(f"[{vp}] před prvním klepnutím ticho", page.evaluate(playing), False)
+    toggle, volume = page.locator("#music-toggle"), page.locator("#music-volume")
+    level = "import('/js/core/settings.js').then(m => m.settings.music)"
+    toggle.click()
+    held[0].continue_()
+    page.unroute("**/lobby.mp3")
+    wait_music(page, True)
+    c.eq(f"[{vp}] první klepnutí na panel hudbu pustí, ne vypne", toggle.get_attribute("aria-pressed"), "true")
+    volume.fill("80")
+    c.eq(f"[{vp}] posuvník mění hlasitost", page.evaluate(level), 80)
+    toggle.click()
+    wait_music(page, False)
+    c.eq(f"[{vp}] tlačítko hudbu vypne", [page.evaluate(level), volume.input_value()], [0, "0"])
+    page.reload()
+    c.eq(f"[{vp}] vypnutí si hra pamatuje", page.evaluate(level), 0)
+    toggle.click()
+    wait_music(page, True)
+    c.eq(f"[{vp}] tlačítko hudbu zase zapne", page.evaluate(level) > 0, True)
+    page.reload()
+    wait_music(page, True)
+    c.eq(f"[{vp}] povolená hudba začne sama", True, True)
     page.get_by_role("button", name="Play").click()
-    page.wait_for_function(f"async () => await {playing}")
+    wait_music(page, True)
     c.eq(f"[{vp}] hudba v menu hraje", True, True)
     page.get_by_role("button", name="Guitar rack").click()
-    page.wait_for_function(f"async () => !(await {playing})")
+    wait_music(page, False)
     c.eq(f"[{vp}] v racku mlčí", True, True)
     page.get_by_role("button", name="Back").click()
-    page.wait_for_function(f"async () => await {playing}")
+    wait_music(page, True)
     start_first_song(page)
-    page.wait_for_function(f"async () => !(await {playing})")
+    wait_music(page, False)
     c.eq(f"[{vp}] ve hře mlčí", True, True)
+    c.eq(f"[{vp}] ve hře panel není", page.locator("#music-panel").is_visible(), False)
     page.locator("#stop").click()
-    page.wait_for_function(f"async () => await {playing}")
+    wait_music(page, True)
     c.eq(f"[{vp}] po skladbě pokračuje", True, True)
     page.evaluate("import('/js/core/settings.js').then(m => m.setSetting('music', 0))")
-    page.wait_for_function(f"async () => !(await {playing})")
+    wait_music(page, False)
     c.eq(f"[{vp}] hlasitost 0 ji vypne", True, True)
 
 
@@ -645,6 +681,49 @@ def scenario_duel(pg, c, vp):
     start_first_song(page)
     page.keyboard.press("KeyH")
     c.eq(f"[{vp}] mimo duel tabule zmizí", page.locator("#versus").is_hidden(), True)
+
+
+def scenario_keys(pg, c, vp):
+    """Změna kláves v nastavení i v duelu; nová klávesa hraje, stará ne."""
+    page = pg.page
+    page.goto(BASE)
+    caps = lambda player: page.locator(f"#menu .key-strip[data-player='{player}'] > *")
+    page.get_by_role("button", name="Settings", exact=True).click()
+    caps(0).nth(0).click()
+    c.eq(f"[{vp}] čeká na klávesu", caps(0).nth(0).inner_text(), "?")
+    page.keyboard.press("Enter")
+    c.eq(f"[{vp}] Enter použít nejde", "cannot be used" in page.locator(".key-hint").inner_text(), True)
+    page.keyboard.press("Escape")
+    c.eq(f"[{vp}] Escape jen zruší volbu", [menu_title(page), caps(0).nth(0).inner_text()], ["Settings", "A"])
+    caps(0).nth(0).click()
+    page.keyboard.press("q")
+    c.eq(f"[{vp}] nová klávesa hráče 1", caps(0).all_inner_texts(), list("QSDFG"))
+    page.reload()
+    c.eq(f"[{vp}] volba přežije obnovení", caps(0).all_inner_texts(), list("QSDFG"))
+    page.get_by_role("button", name="Play").click()
+    page.get_by_role("button", name="Multiplayer").click()
+    page.get_by_role("button", name="Same device").click()
+    caps(1).nth(0).click()
+    page.keyboard.press("s")
+    c.eq(f"[{vp}] obsazená klávesa se prohodí", [caps(0).nth(1).inner_text(), caps(1).nth(0).inner_text()], ["H", "S"])
+    page.locator(".song-play").click()
+    page.wait_for_function("document.querySelector('#menu').hidden")
+    pressed = page.evaluate("""async () => {
+        const { state } = await import('/js/core/state.js');
+        const out = [];
+        for (const code of ['KeyA', 'KeyQ', 'KeyS', 'KeyH']) {
+            const before = [state, state.duel.rival].map(p => [...p.flash]);
+            dispatchEvent(new KeyboardEvent('keydown', { code }));
+            out.push([state, state.duel.rival].flatMap((p, i) => p.flash.flatMap((v, lane) => v !== before[i][lane] ? [i * 5 + lane] : [])).join());
+            await new Promise(done => setTimeout(done, 60));
+        }
+        return out;
+    }""")
+    c.eq(f"[{vp}] stará klávesa mlčí, nové hrají správnému hráči", pressed, ["", "0", "5", "1"])
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("button", name="Reset keys").click()
+    c.eq(f"[{vp}] výchozí klávesy", caps(0).all_inner_texts() + caps(1).all_inner_texts()[:4], list("ASDFGHJKL"))
 
 
 def scenario_online_duel(pg, c, vp):
@@ -717,6 +796,7 @@ def scenario_online_duel(pg, c, vp):
 
 SCENARIOS = {
     "hudba": scenario_music,
+    "klavesy": scenario_keys,
     "duel": scenario_duel,
     "online-duel": scenario_online_duel,
     "navigace": scenario_navigation_and_game,

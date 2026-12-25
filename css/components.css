@@ -53,7 +53,37 @@
 #menu[data-screen="home"] .riff-action:first-child { font-size: 2.3rem; padding-block: 14px 11px; }
 #menu[data-screen="home"] p { margin-top: 16px; }
 .key-strip { display: flex; gap: 12px; }
-.key-strip span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--lane); color: var(--ink); font: 400 1.25rem/1 var(--display); border: 4px solid #0c0a09; outline: 3px solid #d8d2c8; box-shadow: 0 6px 12px #000a, inset 0 -5px 0 #0003; }
+.key-strip > * { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--lane); color: var(--ink); font: 400 1.25rem/1 var(--display); border: 4px solid #0c0a09; outline: 3px solid #d8d2c8; box-shadow: 0 6px 12px #000a, inset 0 -5px 0 #0003; }
+
+/* Hudba: jen na obrazovkách, kde je vpravo nahoře místo */
+#music-panel { display: none; position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); right: clamp(14px, 5vw, 80px); align-items: center; gap: 14px; padding: 8px 18px 8px 10px; background: var(--tolex); border: 3px solid #000; outline: 2px solid var(--paper-shade); outline-offset: -7px; box-shadow: 0 10px 22px #000a; }
+#menu:is([data-screen="home"], [data-screen="modes"], [data-screen="duel"], [data-screen="duel-setup"]):not([hidden]) ~ #music-panel { display: flex; }
+#music-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; color: var(--paper); font-weight: 700; font-size: 1.15rem; }
+#music-toggle:hover { color: #fff; }
+#music-toggle[aria-pressed="false"] { color: var(--paper-shade); }
+.music-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; width: 25px; height: 24px; }
+.music-bars i { width: 4px; height: 100%; background: linear-gradient(0deg, var(--teal) 45%, var(--amber) 45% 78%, #ff5a2a 78%) bottom / 4px 24px; transform-origin: bottom; clip-path: inset(75% 0 0); }
+.playing .music-bars i { animation: bars 1.304s infinite; }
+.playing .music-bars i:nth-child(2) { animation-duration: .652s; }
+.playing .music-bars i:nth-child(3) { animation-duration: .978s; }
+.playing .music-bars i:nth-child(4) { animation-duration: 1.63s; }
+@keyframes bars { 0%, 100% { clip-path: inset(70% 0 0); } 12% { clip-path: inset(4% 0 0); } 45% { clip-path: inset(52% 0 0); } 60% { clip-path: inset(24% 0 0); } }
+[aria-pressed="false"] > .music-bars::after { content: ""; position: absolute; left: -3px; right: -3px; top: 10px; height: 4px; background: #ff5a2a; transform: rotate(-42deg); }
+#music-volume { appearance: none; width: 130px; height: 44px; margin: 0; background: linear-gradient(#000, #3a3029) center / 100% 7px no-repeat; cursor: pointer; }
+#music-volume::-webkit-slider-thumb { appearance: none; width: 17px; height: 30px; border: 2px solid #000; background: linear-gradient(90deg, #f8edd0 38%, #c2341a 38% 62%, #d9c79c 62%); }
+#music-volume::-moz-range-thumb { box-sizing: border-box; width: 17px; height: 30px; border: 2px solid #000; border-radius: 0; background: linear-gradient(90deg, #f8edd0 38%, #c2341a 38% 62%, #d9c79c 62%); }
+#music-panel :focus-visible { outline: 3px solid var(--amber); outline-offset: 0; }
+
+@media (max-width: 760px), (max-height: 560px) {
+  #music-panel { top: max(10px, env(safe-area-inset-top)); gap: 4px; padding: 2px 12px 2px 4px; outline-offset: -6px; }
+  .music-label { display: none; }
+  #music-volume { width: 78px; }
+}
+/* Vedle nadpisu duelu zbývá na telefonu místo jen na vypínač */
+@media (max-width: 760px) {
+  #menu[data-screen="duel-setup"] ~ #music-panel { padding: 2px 4px; }
+  #menu[data-screen="duel-setup"] ~ #music-panel #music-volume { display: none; }
+}
 
 /* Pauza */
 #menu[data-screen="pause"] { align-items: center; background: #0a0605b8; }
@@ -153,6 +183,25 @@ a { color: var(--amber); }
 .setting input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 38px; border: 3px solid #000; border-radius: 0; background: linear-gradient(90deg, #f8edd0 42%, #c2341a 42% 58%, #d9c79c 58%); box-shadow: 0 4px 6px #0007; }
 .setting input:focus-visible { outline-color: var(--ink); }
 .setting small { font-size: 1.08rem; }
+.setting-keys { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px 14px; padding-bottom: 16px; }
+.setting-keys strong { font: 400 1.25rem/1.2 var(--display); }
+.setting-keys .key-hint { grid-column: 1 / -1; min-height: 1.3em; margin: 0; font-size: 1.08rem; text-shadow: none; }
+.key-reset { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 18px; border: 3px solid #000; background: var(--tolex); color: var(--paper); font-weight: 700; font-size: 1.1rem; }
+.key-reset:hover { color: #fff; }
+
+@media (max-width: 620px) {
+  .setting-keys { grid-template-columns: 1fr; gap: 12px; }
+  .setting-keys .key-strip { justify-content: space-between; gap: 4px; }
+  .setting-keys .key-strip > * { width: 42px; height: 42px; }
+}
+
+/* Klávesy, které jde změnit */
+.key-strip button { padding: 0; cursor: pointer; }
+.key-strip > .long { font-size: .92rem; letter-spacing: -.04em; }
+.key-strip button:hover { filter: brightness(1.15); }
+.key-strip button:focus-visible { outline-color: var(--amber); }
+.key-strip .waiting { background: var(--paper); animation: key-wait .5s alternate infinite; }
+@keyframes key-wait { to { transform: translateY(-4px); } }
 
 /* Výsledky */
 #menu[data-screen="results"] { background: linear-gradient(90deg, #0a0605e0, #0a060560 70%); }
@@ -248,11 +297,13 @@ a { color: var(--amber); }
 .duel-versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(8px, 1.4vw, 22px); width: 100%; }
 .duel-versus > b { font: 400 clamp(1.8rem, 3.4vw, 3.2rem)/1 var(--display); color: var(--amber); transform: rotate(-6deg); }
 .duel-player { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 150px; padding: 22px 10px 18px; justify-content: center; background: var(--tolex); border: 3px solid #000; outline: 2px solid var(--teal); outline-offset: -10px; box-shadow: 0 14px 30px #000a; }
+.duel-versus > .duel-player { align-self: stretch; }
 .duel-player:last-child { outline-color: #d9431f; }
 .duel-player strong { font: 400 1.5rem/1.1 var(--display); text-align: center; }
 .duel-player small { font-size: 1.15rem; color: var(--paper-shade); }
 .duel-player .key-strip { gap: 6px; }
-.duel-player .key-strip span { width: clamp(24px, 2.1vw, 38px); height: clamp(24px, 2.1vw, 38px); border-width: 3px; outline-width: 2px; font-size: .95rem; }
+.duel-player .key-strip > .long.long { font-size: .72rem; }
+.duel-player .key-strip > * { width: clamp(24px, 2.4vw, 40px); height: clamp(24px, 2.4vw, 40px); border-width: 3px; outline-width: 2px; font-size: .95rem; }
 .ready-lamp { width: 24px; height: 24px; border: 3px solid #000; border-radius: 50%; background: #1d3b20; }
 .ready-lamp.on { background: #6dff7a; box-shadow: 0 0 18px #6dff7a; }
 .duel-side .song-play { min-width: 220px; text-align: center; padding-inline: 30px; }
@@ -324,8 +375,9 @@ a { color: var(--amber); }
   .duel-grade { width: 36px; height: 36px; border-width: 3px; font-size: 1.15rem; top: 6px; }
 }
 @media (max-width: 1080px) {
+  .duel-player .key-strip > .long.long { font-size: .55rem; }
   .duel-player .key-strip { gap: 3px; }
-  .duel-player .key-strip span { width: 20px; height: 20px; border-width: 1px; outline-width: 1px; font-size: .75rem; }
+  .duel-player .key-strip > * { width: 20px; height: 20px; border-width: 1px; outline-width: 1px; font-size: .75rem; }
   .duel-player strong { font-size: 1.15rem; }
 }
 @media (max-height: 640px) {

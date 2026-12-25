@@ -1,12 +1,12 @@
 import { go } from '../navigation.js';
 import { show } from '../menu.js';
-import { LANE_COLORS, LANE_LABELS } from '../../config.js';
+import { keyStrip } from '../keyStrip.js';
 
 export function homeScreen() {
   show('Riff Game', [
     ['Play', () => go('modes')],
     ['Settings', () => go('settings')],
-    ['Play with the A S D F G keys or tap a string.']
+    ['Play with these keys or tap a string.']
   ], null, { screen: 'home' });
 
   const logo = document.createElement('div');
@@ -16,18 +16,7 @@ export function homeScreen() {
   document.getElementById('menu').prepend(logo);
 
   // Ovládání: tlačítka strun v barvách ze hry
-  const strip = document.createElement('div');
-  strip.className = 'key-strip';
-  strip.setAttribute('aria-hidden', 'true');
-
-  LANE_COLORS.forEach((color, i) => {
-    const key = document.createElement('span');
-    key.style.setProperty('--lane', color);
-    key.textContent = LANE_LABELS[i];
-    strip.append(key);
-  });
-
-  document.querySelector('#menu .screen-content').append(strip);
+  document.querySelector('#menu .screen-content').append(keyStrip(0));
 }
 
 export function modesScreen() {

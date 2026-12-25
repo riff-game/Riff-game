@@ -1,7 +1,9 @@
-// Nastavení: hlasitost, rychlost not, grafika a posun časování
+// Nastavení: hlasitost, rychlost not, grafika, posun časování a klávesy
 import { settings, setSetting, SETTING_LIMITS } from '../../core/settings.js';
 import { applyVolume } from '../../audio/engine.js';
 import { applyMusicVolume, unlockMusic } from '../../audio/lobby.js';
+import { resetKeys } from '../../core/keys.js';
+import { keyHint, keyStrip, refreshKeys } from '../keyStrip.js';
 import { go } from '../navigation.js';
 import { show } from '../menu.js';
 
@@ -44,4 +46,19 @@ export function settingsScreen(back = () => go('home')) {
     row.append(head, input, note);
     content.append(row);
   }
+
+  const keys = document.createElement('div');
+  keys.className = 'setting setting-keys';
+  for (const [player, name] of ['Keys', 'Player 2 keys'].entries()) {
+    const title = document.createElement('strong');
+    title.textContent = name;
+    keys.append(title, keyStrip(player, true));
+  }
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'key-reset';
+  reset.textContent = 'Reset keys';
+  reset.onclick = () => { resetKeys(); refreshKeys() };
+  keys.append(keyHint(), reset);
+  content.append(keys);
 }

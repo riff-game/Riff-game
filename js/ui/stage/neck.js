@@ -15,7 +15,7 @@ export const laneX = lane => (lane - (LANE_COUNT - 1) / 2) * LANE_WIDTH;
 const chrome = (color = '#d8d2c8', roughness = .22) =>
   new T.MeshStandardMaterial({ color, metalness: 1, roughness });
 
-export function createNeck(texture, labels) {
+export function createNeck(texture) {
   const group = new T.Group();
   const add = (geometry, material, x, y, z) => {
     const m = new T.Mesh(geometry, material);
@@ -66,10 +66,10 @@ export function createNeck(texture, labels) {
     add(ring, chrome('#efe9dd', .12), x, .15, 0);
     const material = new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .12, roughness: .35 });
     const top = add(cap, material, x, .2, 0);
-    const label = new T.Mesh(new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ map: letterTexture(labels[i]), transparent: true, depthWrite: false }));
+    const label = new T.Mesh(new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ transparent: true, depthWrite: false }));
     label.rotation.x = -Math.PI / 2; label.position.y = .105;
     top.add(label);
-    return { top, material };
+    return { top, material, label, letter: null };
   });
 
   // Noty: černá patka, kovový prstenec, barevná čočka
@@ -125,6 +125,16 @@ export function createNeck(texture, labels) {
     endGems() {
       for (const { mesh } of parts) { mesh.count = count; mesh.instanceMatrix.needsUpdate = true }
       if (lens.instanceColor) lens.instanceColor.needsUpdate = true;
+    },
+
+    setLetters(letters) {
+      buttons.forEach((b, i) => {
+        if (b.letter === letters[i]) return;
+        b.letter = letters[i];
+        b.label.material.map?.dispose();
+        b.label.material.map = letterTexture(b.letter);
+        b.label.material.needsUpdate = true;
+      });
     },
 
     // travel: ujetá dráha hmatníku, spacing: rozestup pražců, každý čtvrtý (takt) je silnější

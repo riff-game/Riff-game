@@ -52,7 +52,7 @@ export const signTexture = sign => canvasTexture(128, 128, (g, w) => {
 
 export const letterTexture = letter => canvasTexture(128, 128, (g, w) => {
   g.fillStyle = '#120c08';
-  g.font = '88px "Dela Gothic One", Impact, sans-serif';
+  g.font = `${letter.length > 1 ? 58 : 88}px "Dela Gothic One", Impact, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(letter, w / 2, w / 2 + 4);
 });
