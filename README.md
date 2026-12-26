@@ -73,7 +73,11 @@ js/
   audio/uiSounds.js     zvuky tlačítek
   audio/beat.js         poslech basů a kopáku, podle nich se hýbe pódium
   audio/processing.js   potlačení vokálů, rozdělení stereo kanálů
-  audio/analysis.js     odhad not z nahrávky (detekce nástupů a výšky)
+  audio/analysis.js     rozbor nahrávky na noty ve vlastním vlákně (chartWorker.js)
+  audio/chart.js        sestavení not: výběr úderů podle obtížnosti, opakované takty, struny
+  audio/rhythm.js       nástupy tónů a úderů, tempo a doby
+  audio/melody.js       výška tónů a struny podle melodie
+  audio/spectrum.js     FFT a příprava zvuku pro rozbor
   game/compose.js       generování herních skladeb (deterministické podle úrovně)
   game/notes.js         přiřazení strun (laneOf), spojení nahraných částí (joinClips)
   game/gameSongs.js     noty a údaje herní skladby podle úrovně a pořadí
@@ -127,7 +131,6 @@ songs/                       katalog skladeb (index.json, library/<id>/) – viz
 tools/
   add-song.mjs               přidání skladby z audio souboru (metadata, noty, manifest)
   lobby-music.js, .html      složení hudby do menu a její vykreslení do WAV
-  lib/bpm.mjs                odhad tempa z nástupů (offline)
 tests/                       viz sekce Testy
 ```
 
@@ -224,7 +227,16 @@ node tools/add-song.mjs cesta/k/nahravce.wav --title "Název" --artist "Autor" -
 
 Nástroj zapíše `songs/library/<id>/` (audio.mp3, notes.json, song.json) a doplní `index.json`. Před zápisem ověří všechna pravidla. Při chybě nezapíše nic. Volby: `node tools/add-song.mjs --help`.
 
-Offline noty a runtime analýza používají stejný algoritmus (`analyseSamples` v `js/audio/analysis.js`).
+Offline noty i hra používají stejný rozbor (`js/audio/chart.js`).
+
+### Rozbor nahrávky
+Noty vznikají při každém spuštění skladby, uložená je jen nahrávka:
+
+1. `rhythm.js` najde nástupy zvlášť pro basy a kopák, střed a činely a podle nich tempo a doby. Tempo se může během skladby měnit.
+2. `chart.js` vybere údery podle obtížnosti. Lehčí úrovně mají hlavně doby, těžší i místa mezi nimi. Stejné takty dostanou stejné noty.
+3. `melody.js` určí tón, který v daném místě nově zazněl, a rozloží noty na struny: vyšší tón je víc vpravo, stejný tón zůstává na stejné struně.
+
+Po změně rozboru, která mění noty, zvyšte `CHART_VERSION` v `game/scores.js`, protože staré rekordy s novými notami srovnat nejdou.
 
 ## Konvence pro další úpravy
 
@@ -253,6 +265,7 @@ Testy jsou v `tests/`. Nezávisí na souborech mimo projekt. Test nástroje si v
 | `tests/e2e/run_e2e.py` | E2E v headless Chromiu na desktopu a mobilu: navigace, hra, vlastní skladba, nahraný soubor, bundlované skladby (včetně poškozených položek), pauza, skóre a rekordy, nastavení, klepání na struny ve 3D i plochém pohledu, chování na produkční doméně, chyby v konzoli. Volby `--viewport` a `--scenario` spustí jen část | `python3 tests/e2e/run_e2e.py` |
 | `tests/songs_schema.mjs` | pravidla katalogu: id, cesty, metadata, rozsahy not, duplicity, `offsetSec` v obou směrech (21 testů) | `node tests/songs_schema.mjs` |
 | `tests/songs_concurrency.mjs` | souběžné spuštění `add-song` nad jedním katalogem (vyžaduje ffmpeg, jinak se přeskočí) | `node tests/songs_concurrency.mjs` |
+| `tests/chart_test.mjs` | rozbor nahrávek na syntetické kapele se známými notami (`tests/lib/band.mjs`): rytmus, výška, struny, opakované takty, obtížnosti, ticho, šum, stereo | `node tests/chart_test.mjs` |
 | `tests/bpm_test.mjs` | odhad tempa | `node tests/bpm_test.mjs` |
 | `tests/online_*.mjs`, `tests/licenses_test.mjs`, `tests/archive_urls_test.mjs`, `tests/approved_tracks_test.mjs` | online vyhledávání, licence, povolené adresy a schválené skladby (bez sítě) | `node tests/<soubor>` |
 | `tests/songs_tool.mjs` | nástroj `add-song`: přidání, duplicity (id i audio), neznámé údaje, BPM, offset ±, neplatný vstup (20 testů, vyžaduje ffmpeg, jinak se přeskočí) | `node tests/songs_tool.mjs` |

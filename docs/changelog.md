@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Notes for uploaded and online songs follow the beat and the melody: easier levels stay on the beat, higher tones are further right and a repeated riff has the same notes. Best scores of these songs start again.
 - Online duels: create a room, send the link, and play the same song at the same time with live scores.
 - Duels on one device with two fretboards, A S D F G against H J K L ; or touch.
 - The game can be installed as an app with its own name and icon.

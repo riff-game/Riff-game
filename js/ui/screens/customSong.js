@@ -1,8 +1,8 @@
 // Hudba ze souboru: nahrávka ke známé skladbě (Popular), skladba z Library a ruční rozdělení stop
 import { state } from '../../core/state.js';
+import { chartKey } from '../../game/scores.js';
 import { songStore } from '../../utils/db.js';
 import { go, navigationRevision } from '../navigation.js';
-import { LEVEL_GAPS } from '../../config.js';
 import { loadMine } from '../../songs/myLibrary.js';
 import { loadShared } from '../../songs/sharedLibrary.js';
 import { analyse } from '../../audio/analysis.js';
@@ -10,34 +10,34 @@ import { playOptions } from '../playOptions.js';
 import { ready, play } from '../../game/session.js';
 import { show } from '../menu.js';
 
-function pickScreen(gap, title, back) {
+function pickScreen(level, title, back) {
   show(title, [['Choose an audio file (MP3, WAV…). It stays on your device. Rhythm and notes are only estimated.'], ['Choose file', () => {
     const f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*';
-    f.onchange = () => load(f.files[0], gap, title, back);
+    f.onchange = () => load(f.files[0], level, title, back);
     f.click();
   }]], back, { screen: 'upload' });
 }
 
-async function load(file, gap, title, back) {
+async function load(file, level, title, back) {
   try {
     show('Listening…', []);
     await ready();
     const buf = await state.ac.decodeAudioData(await file.arrayBuffer());
-    const list = analyse(buf, gap);
+    const list = await analyse(buf, level);
     if (!list.length) throw 0;
     try { await songStore('readwrite', t => t.put(file, title)) } catch (e) {}
-    playOptions({ title, buf, list, back, extra: [
-      ['Separate guitar track', stems], ['Choose another file', () => pickScreen(gap, title, back)]] });
+    playOptions({ title, buf, list, level, back, extra: [
+      ['Separate guitar track', stems], ['Choose another file', () => pickScreen(level, title, back)]] });
   } catch (e) {
-    show('Something went wrong', [['This file can’t be read. Try another MP3 or WAV.'], ['Try again', () => pickScreen(gap, title, back)]], back);
+    show('Something went wrong', [['This file can’t be read. Try another MP3 or WAV.'], ['Try again', () => pickScreen(level, title, back)]], back);
   }
 }
 
 // Skladba z levelu: nejdřív zkusí uloženou nahrávku z IndexedDB
-export async function hitScreen(gap, title, back) {
+export async function hitScreen(level, title, back) {
   let file;
   try { file = await songStore('readonly', t => t.get(title)) } catch (e) {}
-  file ? load(file, gap, title, back) : pickScreen(gap, title, back);
+  file ? load(file, level, title, back) : pickScreen(level, title, back);
 }
 
 // Skladba z Library: { id, title, artist, level, shared }
@@ -49,14 +49,17 @@ export async function librarySongScreen(song) {
     if (!file) throw new Error('This song is no longer available.');
     await ready();
     const buf = await state.ac.decodeAudioData(await file.arrayBuffer());
+    const list = await analyse(buf, song.level);
     if (revision !== navigationRevision()) return;
     const title = song.artist ? `${song.artist} – ${song.title}` : song.title;
-    playOptions({ title, buf, list: analyse(buf, LEVEL_GAPS[song.level]), back, scoreKey: `${song.shared ? 'shared' : 'mine'}:${song.id}` });
+    playOptions({ title, buf, list, level: song.level, back, scoreKey: chartKey(`${song.shared ? 'shared' : 'mine'}:${song.id}`) });
   } catch (e) {
     if (revision !== navigationRevision()) return;
     show('Something went wrong', [[e.message], ['Try again', () => go('librarySong', song)]], back);
   }
 }
+
+const STEMS_LEVEL = 3; // obtížnost si tu hráč nevybírá
 
 // Ruční výběr dvou souborů: skladba bez kytary a samotná kytara
 export function stems() {
@@ -72,7 +75,7 @@ export function stems() {
       show('Listening…', []);
       await ready();
       const [base, gtr] = await Promise.all(files.map(async f => state.ac.decodeAudioData(await f.arrayBuffer())));
-      const list = analyse(gtr, .3);
+      const list = await analyse(gtr, STEMS_LEVEL);
       if (!list.length) throw 0;
       show('Ready', [['Play', () => play(list, base, gtr)]], () => go('modes'), { screen: 'stems' });
     } catch (e) {

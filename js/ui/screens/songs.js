@@ -9,10 +9,10 @@ import { searchOnline } from '../../songs/search.js';
 // Obrazovky bundlovaných skladeb: seznam úrovně a výběr jedné skladby
 import { show } from '../menu.js';
 import { go, navigationRevision } from '../navigation.js';
-import { LEVELS, LEVEL_HITS, LEVEL_GAPS } from '../../config.js';
+import { LEVELS, LEVEL_HITS } from '../../config.js';
 import { gameSong, songTitles } from '../../game/gameSongs.js';
 import { playSong } from '../../game/session.js';
-import { getBest } from '../../game/scores.js';
+import { chartKey, getBest } from '../../game/scores.js';
 import { listSongs, loadSong } from '../../songs/catalog.js';
 import { playOptions } from '../playOptions.js';
 import { plainLetters } from '../../utils/dom.js';
@@ -486,7 +486,7 @@ export async function songsScreen(l = 0, source = activeSource, pick = null) {
         ).values()].map(track => {
           return {
             ...track,
-            scoreKey: `${track.id}:${l}`,
+            scoreKey: chartKey(`${track.id}:${l}`),
             label: `${track.artist ?? 'Unknown artist'} - ${track.title}`,
             artist: track.artist ?? 'Unknown artist',
             bpm: track.bpm === null
@@ -552,7 +552,7 @@ export async function songsScreen(l = 0, source = activeSource, pick = null) {
         duration: 'Unknown',
         description: 'Choose your audio once. The game remembers it.',
         actionLabel: 'Open song',
-        action: () => go('hit', LEVEL_GAPS[l], label, returnToSongs)
+        action: () => go('hit', l, label, returnToSongs)
       };
     });
   } else if (source === 'game') {
@@ -603,7 +603,7 @@ export async function songsScreen(l = 0, source = activeSource, pick = null) {
       const kind = song.shared ? 'shared' : 'mine';
       return {
         id: `${kind}-${song.id}`,
-        scoreKey: `${kind}:${song.id}`,
+        scoreKey: chartKey(`${kind}:${song.id}`),
         durationSec: song.durationSec,
         label: song.artist ? `${song.artist} – ${song.title}` : song.title,
         title: song.title,
@@ -644,7 +644,7 @@ export async function bundledScreen(id, l) {
   try {
     const { meta, buf, list } = await loadSong(id);
     if (revision !== navigationRevision()) return;
-    playOptions({ title: songLabel(meta), buf, list, back, offsetSec: meta.offsetSec, scoreKey: `song:${id}` });
+    playOptions({ title: songLabel(meta), buf, list, level: meta.level, back, offsetSec: meta.offsetSec, scoreKey: `song:${id}` });
   } catch (e) {
     if (revision !== navigationRevision()) return;
     console.warn('[songs]', id, e.message);

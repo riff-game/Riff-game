@@ -1,4 +1,5 @@
 ﻿import { show } from '../menu.js';
+import { chartKey } from '../../game/scores.js';
 import { navigationRevision } from '../navigation.js';
 import { loadOnlineAudio } from '../../songs/onlineAudio.js';
 import { playOptions } from '../playOptions.js';
@@ -40,7 +41,8 @@ export async function onlinePlaybackScreen(
       buf: result.buf,
       list: result.list,
       credits: track,
-      scoreKey: `${track.id}:${level}`,
+      level,
+      scoreKey: chartKey(`${track.id}:${level}`),
       back
     });
   } catch (error) {

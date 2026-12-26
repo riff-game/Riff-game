@@ -3,7 +3,7 @@
 import { plainLetters } from '../../utils/dom.js';
 import { state } from '../../core/state.js';
 import { last } from '../../core/last.js';
-import { LEVELS, LEVEL_GAPS } from '../../config.js';
+import { LEVELS } from '../../config.js';
 import { analyse } from '../../audio/analysis.js';
 import { ready } from '../../game/session.js';
 import { cleanSong, guessSong, MAX_SHARED_BYTES, TEXT_LENGTH } from '../../songs/songInfo.js';
@@ -124,9 +124,8 @@ function form(file, buf, level, back) {
       return;
     }
     save.disabled = true; save.textContent = 'Saving…';
-    await new Promise(done => setTimeout(done, 30)); // hledání not na chvíli zastaví kreslení
     try {
-      if (!analyse(buf, LEVEL_GAPS[level]).length) throw new Error('The game did not find any rhythm in this file. Try another one.');
+      if (!(await analyse(buf, level)).length) throw new Error('The game did not find any rhythm in this file. Try another one.');
       const id = everyone ? await share(info, file, password.value) : await addMine(info, file).catch(e => {
         throw new Error(e?.name === 'QuotaExceededError' ? 'There is not enough space on this device.' : 'This browser does not allow the game to save songs.');
       });

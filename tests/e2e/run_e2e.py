@@ -265,6 +265,8 @@ def scenario_own_song(pg, c, vp):
 
 def scenario_upload(pg, c, vp):
     page = pg.page
+    workers = []
+    page.on("worker", lambda w: workers.append(w.url))
     page.goto(BASE)
     page.wait_for_timeout(500)
     page.get_by_role("button", name="Play", exact=True).click()
@@ -294,6 +296,7 @@ def scenario_upload(pg, c, vp):
     page.locator(".song-play").click()
     page.get_by_role("button", name="With vocals", exact=True).wait_for()
     c.eq(f"[{vp}] uložená skladba se načte", menu_title(page), "Kuba <b> – My beat 2")
+    c.true(f"[{vp}] rozbor běží ve vlastním vlákně a uklidí po sobě", len(workers) == 2 and all("chartWorker" in w for w in workers) and not page.workers)
     page.get_by_role("button", name="With vocals", exact=True).click()
     page.wait_for_timeout(800)
     c.true(f"[{vp}] přehrávání nahrávky", menu_hidden(page) and stop_enabled(page))

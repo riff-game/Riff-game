@@ -135,7 +135,9 @@ export async function loadOnlineAudio(
     throw new Error('Unsupported audio duration.');
   }
 
-  const list = analyse(buf, LEVEL_GAPS[level]);
+  const list = await analyse(buf, level);
+
+  signal?.throwIfAborted();
 
   if (!list.length) {
     throw new Error('No playable notes detected.');

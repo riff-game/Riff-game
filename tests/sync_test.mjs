@@ -148,13 +148,13 @@ const stereo = state.ac.createBuffer(2, samples.length, CLICK_TRACK.rate);
 stereo.getChannelData(0).set(samples);
 stereo.getChannelData(1).set(samples.map(x => -x));
 
-const detected = analyse(splitCenterSide(stereo).gtr, 0.3);
+const LEVEL = 3, detected = await analyse(splitCenterSide(stereo).gtr, LEVEL);
 assert.ok(detected.length > 0, 'No guitar notes detected');
 
 for (const off of [0.25, -0.25, 0]) {
   state.ac.currentTime = 50;
   scheduled.length = 0;
-  splitGuitar(stereo, applyOffset(detected, off), off);
+  await splitGuitar(stereo, applyOffset(detected, off), LEVEL, off);
   await tick();
 
   ok(`automatic guitar offset ${off}`, () => {
@@ -175,7 +175,7 @@ const silentStereo = state.ac.createBuffer(
 
 for (const off of [0.25, -0.25]) {
   const fallback = applyOffset(detected, off);
-  splitGuitar(silentStereo, fallback, off);
+  await splitGuitar(silentStereo, fallback, LEVEL, off);
   await tick();
 
   ok(`silent guitar fallback ${off}`, () => {
@@ -189,7 +189,7 @@ for (const off of [0.25, -0.25]) {
 const invalidOffset = -0.6;
 const validFallback = [{ at: 1, len: 0.3, midi: 60, lane: 0 }];
 
-splitGuitar(stereo, validFallback, invalidOffset);
+await splitGuitar(stereo, validFallback, LEVEL, invalidOffset);
 await tick();
 
 ok('invalid shifted guitar notes use fallback', () => {

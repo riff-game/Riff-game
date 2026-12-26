@@ -27,19 +27,16 @@ import crypto from 'crypto';
 import readline from 'readline/promises';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
-import { analyseSamples } from '../js/audio/analysis.js';
+import { chartSong } from '../js/audio/chart.js';
 import { LEVEL_GAPS, LEVELS } from '../js/config.js';
 import {
   SCHEMA_VERSION, RIGHTS, LEVEL_COUNT, MAX_RECOMMENDED_BYTES, OFFSET_LIMIT_SEC,
   isValidId, validateMeta, validateNotesDoc, validateIndex,
 } from '../js/songs/schema.js';
-import { estimateBpm } from './lib/bpm.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DECODE_RATE = 44100;
 const AUDIO_EXT = ['.mp3', '.wav', '.ogg', '.m4a', '.flac'];
-// Odhad BPM používá stejný algoritmus s malým odstupem, aby byly vidět všechny nástupy doby
-const BPM_ONSET_GAP = 0.1;
 const BOOLEAN_OPTIONS = ['yes', 'bpm-unknown', 'help'];
 
 class ToolError extends Error {}
@@ -82,13 +79,11 @@ async function toMp3(inputPath) {
   return ffmpeg(['-i', inputPath, '-vn', '-codec:a', 'libmp3lame', '-b:a', '128k', '-f', 'mp3', 'pipe:1']);
 }
 
-// Dekódování stejného MP3 na mono vzorky (levý kanál, jako runtime analýza) při DECODE_RATE
-async function decodeLeftChannel(mp3) {
+// Dekódování stejného MP3 na oba kanály při DECODE_RATE
+async function decode(mp3) {
   const raw = await ffmpeg(['-i', 'pipe:0', '-vn', '-f', 'f32le', '-acodec', 'pcm_f32le', '-ac', '2', '-ar', String(DECODE_RATE), 'pipe:1'], mp3);
   const frames = Math.floor(raw.length / 8);
-  const left = new Float32Array(frames);
-  for (let i = 0; i < frames; i++) left[i] = raw.readFloatLE(i * 8);
-  return left;
+  return [0, 4].map(at => Float32Array.from({ length: frames }, (_, i) => raw.readFloatLE(i * 8 + at)));
 }
 
 const slugify = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -170,22 +165,20 @@ async function main() {
       const m = readJsonIfExists(path.join(songsDir, 'library', other, 'song.json'), null);
       if (m && m.sha256 === sha256) fail(`stejná nahrávka už je v katalogu jako "${other}"`);
     }
-    const samples = await decodeLeftChannel(mp3);
-    const durationSec = round(samples.length / DECODE_RATE, 3);
+    const channels = await decode(mp3);
+    const durationSec = round(channels[0].length / DECODE_RATE, 3);
 
     // Noty: stejný algoritmus jako runtime analýza
-    const notes = analyseSamples(samples, DECODE_RATE, gap);
+    const { notes, bpm: tempo } = chartSong(channels, DECODE_RATE, level, gap);
 
     // BPM: ruční hodnota, nebo odhad s potvrzením
-    const beatOnsets = analyseSamples(samples, DECODE_RATE, BPM_ONSET_GAP).map(n => n.at);
-    const estimate = estimateBpm(beatOnsets);
     let bpm = null, bpmSource = 'unknown';
     if (args.bpm !== undefined) {
       bpm = Number(args.bpm); bpmSource = 'manual';
-    } else if (!args['bpm-unknown'] && estimate.bpm !== null) {
-      bpm = estimate.bpm; bpmSource = 'estimated';
+    } else if (!args['bpm-unknown'] && tempo !== null) {
+      bpm = tempo; bpmSource = 'estimated';
       if (rl) {
-        const a = (await rl.question(`Odhad BPM: ${bpm} (jistota ${estimate.coherence}). Enter = potvrdit, číslo = oprava, - = neznámé: `)).trim();
+        const a = (await rl.question(`Odhad BPM: ${bpm}. Enter = potvrdit, číslo = oprava, - = neznámé: `)).trim();
         if (a === '-') { bpm = null; bpmSource = 'unknown' }
         else if (a !== '') { bpm = Number(a); bpmSource = 'manual' }
       }
@@ -202,7 +195,7 @@ async function main() {
     };
     const notesDoc = {
       schema: SCHEMA_VERSION, sampleRate: DECODE_RATE,
-      notes: notes.map(n => ({ at: round(n.at), len: round(n.len), midi: n.midi })),
+      notes: notes.map(n => ({ at: round(n.at), len: round(n.len), midi: n.midi, lane: n.lane })),
     };
     const errors = [
       ...validateMeta(meta, id),

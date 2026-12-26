@@ -62,6 +62,7 @@ export function validateNotesDoc(doc, { durationSec, offsetSec = 0 }) {
   doc.notes.forEach((n, i) => {
     const where = `nota ${i}`;
     if (!n || !isNum(n.at) || !isNum(n.len) || !Number.isInteger(n.midi)) return e.push(`${where}: chybné hodnoty`);
+    if (n.lane !== undefined && ![0, 1, 2, 3, 4].includes(n.lane)) e.push(`${where}: struna mimo rozsah 0–4`);
     if (n.at < prev) e.push(`${where}: noty nejsou seřazené podle času`);
     prev = n.at;
     if (n.len <= 0 || n.len > MAX_NOTE_LEN_SEC) e.push(`${where}: délka mimo rozsah (0, ${MAX_NOTE_LEN_SEC}]`);

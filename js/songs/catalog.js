@@ -64,6 +64,6 @@ export async function loadSong(id) {
   const errors = validateNotesDoc(doc, { durationSec: buf.duration, offsetSec: meta.offsetSec });
   if (errors.length) throw new Error(`The notes do not match the audio: ${errors[0]}`);
   const list = applyOffset(doc.notes, meta.offsetSec);
-  laneOf(list);
+  if (!list.every(n => Number.isInteger(n.lane))) laneOf(list); // starší noty struny nemají
   return { meta, buf, list };
 }
